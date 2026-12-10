@@ -1,11 +1,3123 @@
 <!DOCTYPE html>
-<hrml Jang="ja">
+<html lang="ja">
 <head>
- <meta charset="UTF-8">
- <title>白倉へようこそ</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BANG FOR YOUR BUCK 3D v5 - 巡回停止＆連続鹿ハンティング</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #0b2419;
+      color: #f0fdf4;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    #gameStageViewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: none;
+    }
+
+    #gameStageViewport.menu-cursor {
+      cursor: default;
+    }
+
+    #gameStageViewport canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    @keyframes hitMarkerBurst {
+      0% { transform: translate(-50%, -50%) scale(0.45) rotate(0deg); opacity: 1; }
+      55% { transform: translate(-50%, -50%) scale(1.25) rotate(12deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.9) rotate(12deg); opacity: 0; }
+    }
+
+    .hit-marker-active {
+      animation: hitMarkerBurst 0.24s ease-out forwards;
+    }
+
+    @keyframes muzzleScreenFlash {
+      0% { opacity: 0.22; }
+      100% { opacity: 0; }
+    }
+
+    .muzzle-screen-flash {
+      animation: muzzleScreenFlash 0.12s ease-out forwards;
+    }
+
+    .text-shadow-arcade {
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(18, 44, 29, 0.75);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(74, 222, 128, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(74, 222, 128, 0.75);
+    }
+  </style>
 </head>
-<body>
- <h1>こんにちわ</h1>
- <img src="photo.jpg" alt="人物像" width="400">
+<body class="min-h-screen bg-gradient-to-b from-sky-900 via-emerald-950 to-stone-950 text-emerald-50">
+  <div
+    class="w-full max-w-7xl mx-auto px-2.5 sm:px-6 flex flex-col gap-2.5 sm:gap-3"
+    style="padding-top: calc(0.625rem + var(--safe-top)); padding-bottom: calc(0.75rem + var(--safe-bottom));"
+  >
+    <!-- ヘッダー -->
+    <header class="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/90 border border-amber-400/35 rounded-2xl px-3.5 py-2.5 backdrop-blur-md shadow-xl">
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500/30 to-amber-400/25 border border-amber-300/50 flex items-center justify-center text-lg sm:text-xl shadow-inner shrink-0">
+          🌲
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-black tracking-wide text-amber-300 text-shadow-arcade">
+              BANG FOR YOUR BUCK 3D v5
+            </h1>
+            <span class="hidden md:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/40">
+              WAYPOINT STOPS • LIVELY DEER • PHOTO 1-4
+            </span>
+          </div>
+          <p class="text-[11px] text-emerald-200/85 leading-tight">
+            各地点を巡回停止＆画像上限クリアで次へ！跳ねる・駆ける鹿と photo1〜4 を狙おう
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+        <div class="bg-black/55 border border-amber-400/40 rounded-xl px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5">
+          <span class="text-[11px] sm:text-xs text-amber-200/85 font-semibold">所持pt</span>
+          <span id="hudPoints" class="text-sm sm:text-lg font-black text-amber-300 tabular-nums">0</span>
+        </div>
+
+        <button
+          id="btnOpenPreview"
+          type="button"
+          class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-300/45 transition cursor-pointer"
+        >
+          🖼️ 画像プレビュー
+        </button>
+
+        <button
+          id="btnSound"
+          type="button"
+          class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold bg-slate-900/90 hover:bg-slate-800 text-emerald-200 border border-emerald-500/30 transition cursor-pointer"
+        >
+          🔊 SE ON
+        </button>
+
+        <button
+          id="btnTabHunt"
+          type="button"
+          class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 shadow-md transition cursor-pointer"
+        >
+          🎯 3D射撃
+        </button>
+
+        <button
+          id="btnTabShop"
+          type="button"
+          class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/85 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer"
+        >
+          ⚡ 強化・武器・ステージ
+        </button>
+      </div>
+    </header>
+
+    <!-- ターゲット画像ステータス＆常時プレビュー帯（photo.jpg 〜 photo4.jpg） -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900/85 border border-emerald-500/25 rounded-2xl px-3 py-2 text-[11px] sm:text-xs">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span class="font-bold text-emerald-300">ターゲット画像プレビュー:</span>
+
+        <div class="flex items-center gap-1.5 bg-amber-950/50 border border-amber-400/35 rounded-xl px-2 py-1">
+          <img id="barImgHigh" alt="photo.jpg" class="w-7 h-7 rounded-lg object-cover border border-amber-300/50 shrink-0" />
+          <span id="statusPhotoHigh" class="text-amber-200 font-semibold">photo.jpg(高得点)</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-emerald-950/50 border border-emerald-400/35 rounded-xl px-2 py-1">
+          <img id="barImgNormal" alt="photo2.jpg" class="w-7 h-7 rounded-lg object-cover border border-emerald-300/50 shrink-0" />
+          <span id="statusPhotoNormal" class="text-emerald-200 font-semibold">photo2.jpg(通常)</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-fuchsia-950/50 border border-fuchsia-400/40 rounded-xl px-2 py-1">
+          <img id="barImgRare" alt="photo3.jpg" class="w-7 h-7 rounded-lg object-cover border border-fuchsia-300/50 shrink-0" />
+          <span id="statusPhotoRare" class="text-fuchsia-200 font-semibold">photo3.jpg(レア)</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-rose-950/50 border border-rose-400/40 rounded-xl px-2 py-1">
+          <img id="barImgPenalty" alt="photo4.jpg" class="w-7 h-7 rounded-lg object-cover border border-rose-300/50 shrink-0" />
+          <span id="statusPhotoPenalty" class="text-rose-200 font-semibold">photo4.jpg(ペナルティ)</span>
+        </div>
+      </div>
+
+      <span class="text-[11px] text-emerald-200/80">
+        同一フォルダに <code class="text-amber-300">photo.jpg</code>〜<code class="text-rose-300">photo4.jpg</code> を配置するか、「画像プレビュー」から選択できます。
+      </span>
+    </div>
+
+    <!-- プレイセクション -->
+    <section id="huntSection" class="flex flex-col gap-2">
+      <!-- HUDバー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/70 border border-emerald-500/25 rounded-2xl px-3 py-2">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3.5 text-xs sm:text-sm">
+          <div>
+            <span class="text-emerald-300/80">エリア:</span>
+            <span id="hudStage" class="font-extrabold text-amber-200 ml-1">青空の森・巡回ルート</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">地点:</span>
+            <span id="hudStop" class="font-extrabold text-sky-300 tabular-nums ml-1">1/4</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">地点画像上限:</span>
+            <span id="hudStopCap" class="font-extrabold text-fuchsia-300 tabular-nums ml-1">0/7</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">武器:</span>
+            <span id="hudWeapon" class="font-extrabold text-emerald-100 ml-1">レンジャーライフル</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">スコア:</span>
+            <span id="hudScore" class="font-extrabold text-cyan-300 tabular-nums ml-1">0</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">コンボ:</span>
+            <span id="hudCombo" class="font-extrabold text-amber-300 tabular-nums ml-1">x1.00</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">残り:</span>
+            <span id="hudTimer" class="font-extrabold text-rose-300 tabular-nums ml-1">75.0s</span>
+          </div>
+          <div>
+            <span class="text-emerald-300/80">残弾:</span>
+            <span id="hudAmmo" class="font-extrabold text-amber-200 tabular-nums ml-1">8 / 8</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            id="btnStartHunt"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 shadow transition cursor-pointer"
+          >
+            ▶ 開始
+          </button>
+          <button
+            id="btnReloadAction"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/90 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer"
+          >
+            🔄 リロード [R]
+          </button>
+        </div>
+      </div>
+
+      <!-- 3Dメインビューポート -->
+      <div class="relative w-full h-[66vh] min-h-[460px] max-h-[780px] rounded-3xl overflow-hidden border-2 border-emerald-500/35 shadow-2xl bg-sky-900">
+        <div id="gameStageViewport" class="menu-cursor"></div>
+
+        <!-- 画面フラッシュ -->
+        <div id="screenFlash" class="pointer-events-none absolute inset-0 bg-amber-100 opacity-0 z-10"></div>
+
+        <!-- ヒットマーカー -->
+        <div id="hitMarkerEl" class="pointer-events-none fixed z-40 opacity-0" style="left: 0px; top: 0px;">
+          <svg width="50" height="50" viewBox="0 0 50 50">
+            <line x1="8" y1="8" x2="18" y2="18" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+            <line x1="42" y1="8" x2="32" y2="18" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+            <line x1="8" y1="42" x2="18" y2="32" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+            <line x1="42" y1="42" x2="32" y2="32" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- カスタム照準 -->
+        <div id="aimReticle" class="pointer-events-none fixed z-30 -translate-x-1/2 -translate-y-1/2 hidden" style="left: 0px; top: 0px;">
+          <div id="aimReticleRing" class="relative w-12 h-12 rounded-full border-2 border-rose-400/95 shadow-[0_0_14px_rgba(251,113,133,0.85)] flex items-center justify-center transition-all duration-75">
+            <div class="w-1.5 h-1.5 rounded-full bg-rose-300"></div>
+            <div class="w-6 h-6 rounded-full border border-amber-300/55"></div>
+            <div class="absolute -top-2 w-0.5 h-2.5 bg-rose-300"></div>
+            <div class="absolute -bottom-2 w-0.5 h-2.5 bg-rose-300"></div>
+            <div class="absolute -left-2 h-0.5 w-2.5 bg-rose-300"></div>
+            <div class="absolute -right-2 h-0.5 w-2.5 bg-rose-300"></div>
+          </div>
+        </div>
+
+        <!-- 上部アーケード通知 -->
+        <div
+          id="topCallout"
+          class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-all duration-200 px-3.5 py-1.5 rounded-full bg-slate-950/85 border border-amber-300/50 text-amber-200 text-xs sm:text-sm font-black tracking-wide shadow-lg whitespace-nowrap"
+        >
+          📍 STATION STOP!
+        </div>
+
+        <!-- スマホ・タブレット向けタッチ操作コントロール（プレイ中表示） -->
+        <div
+          id="mobileTouchHud"
+          class="hidden pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 sm:p-4 flex items-end justify-between gap-3"
+          style="padding-bottom: calc(0.75rem + var(--safe-bottom));"
+        >
+          <div class="pointer-events-auto flex flex-col gap-2">
+            <button
+              id="btnTouchReload"
+              type="button"
+              class="px-3.5 py-2.5 rounded-2xl bg-slate-900/85 active:bg-slate-800 border border-emerald-400/40 text-emerald-100 text-xs font-extrabold shadow-lg backdrop-blur-sm"
+            >
+              🔄 リロード
+            </button>
+            <button
+              id="btnTouchCycleWeapon"
+              type="button"
+              class="px-3.5 py-2.5 rounded-2xl bg-amber-950/85 active:bg-amber-900 border border-amber-400/45 text-amber-200 text-xs font-extrabold shadow-lg backdrop-blur-sm"
+            >
+              🔫 武器切替
+            </button>
+          </div>
+
+          <div class="pointer-events-auto flex items-center gap-2.5">
+            <button
+              id="btnMobileFire"
+              type="button"
+              aria-label="射撃ボタン"
+              class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-rose-500 via-amber-500 to-yellow-400 active:scale-90 text-slate-950 font-black text-sm sm:text-base border-4 border-white/85 shadow-[0_0_28px_rgba(251,191,36,0.65)] flex flex-col items-center justify-center transition-transform"
+            >
+              <span class="text-xl leading-none">🔥</span>
+              <span class="text-[11px] font-black tracking-wider mt-0.5">FIRE</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 開始・リザルト オーバーレイ -->
+        <div
+          id="huntOverlay"
+          class="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <div class="max-w-xl w-full bg-emerald-950/95 border border-amber-400/35 rounded-3xl p-5 sm:p-6 text-center shadow-2xl">
+            <div id="overlayBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400/20 text-emerald-200 border border-emerald-300/35 mb-2">
+              🌲 地点巡回停止＆連続鹿ハンティング v5
+            </div>
+            <h2 id="overlayHeading" class="text-xl sm:text-3xl font-black text-white mb-2">
+              各地点を巡回停止して撃ち抜け！
+            </h2>
+            <p id="overlayText" class="text-xs sm:text-sm text-emerald-100/85 leading-relaxed mb-4">
+              各地点に<strong>停止</strong>してターゲットが出現！その地点の<strong>画像上限をクリアすると次の地点へ</strong>進みます！<br/>
+              ジグザグ疾走・大ジャンプ・巡回など個性豊かな鹿と、レアの<span class="text-fuchsia-300 font-bold">photo3.jpg</span>、高得点の<span class="text-amber-300 font-bold">photo.jpg</span>、通常<span class="text-emerald-300 font-bold">photo2.jpg</span>を狙い、ペナルティの<span class="text-rose-300 font-bold">photo4.jpg</span>は回避しよう！
+            </p>
+
+            <div id="resultSummaryGrid" class="hidden grid-cols-3 gap-2 bg-black/50 border border-emerald-500/25 rounded-2xl p-3 mb-5">
+              <div>
+                <div class="text-[11px] text-emerald-300/75">獲得スコア</div>
+                <div id="sumScore" class="text-base sm:text-lg font-black text-cyan-300 tabular-nums">0</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-emerald-300/75">クリアボーナス</div>
+                <div id="sumBonus" class="text-base sm:text-lg font-black text-amber-300 tabular-nums">+0</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-emerald-300/75">photo4誤射</div>
+                <div id="sumPenaltyHits" class="text-base sm:text-lg font-black text-rose-400 tabular-nums">0</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button
+                id="btnOverlayPlay"
+                type="button"
+                class="px-6 py-3 rounded-2xl text-sm sm:text-base font-black bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 hover:brightness-110 text-slate-950 shadow-lg shadow-amber-400/20 transition cursor-pointer"
+              >
+                ▶ 巡回スタート [Space]
+              </button>
+              <button
+                id="btnOverlayPreview"
+                type="button"
+                class="px-4 py-3 rounded-2xl text-sm font-bold bg-amber-900/80 hover:bg-amber-800 text-amber-100 border border-amber-400/35 transition cursor-pointer"
+              >
+                🖼️ 画像プレビュー
+              </button>
+              <button
+                id="btnOverlayToShop"
+                type="button"
+                class="px-5 py-3 rounded-2xl text-sm font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer"
+              >
+                ⚡ 強化・武器・ステージへ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下部ガイド -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+        <div class="bg-emerald-950/60 border border-amber-400/25 rounded-2xl p-3 flex items-center gap-3">
+          <span class="text-2xl">📍</span>
+          <div>
+            <div class="font-bold text-amber-300">地点ごとに停止＆上限で次へ</div>
+            <div class="text-emerald-200/80">コースターやレール無しで各地点へ移動＆停止。画像上限クリアで次地点へ</div>
+          </div>
+        </div>
+        <div class="bg-emerald-950/60 border border-fuchsia-400/30 rounded-2xl p-3 flex items-center gap-3">
+          <span class="text-2xl">🦌</span>
+          <div>
+            <div class="font-bold text-fuchsia-300">3種の鹿＆レア photo3.jpg</div>
+            <div class="text-emerald-200/80">疾走ランナー・大跳躍バック・巡回鹿が登場！photo3.jpg は +900pt＆+2.2秒</div>
+          </div>
+        </div>
+        <div class="bg-emerald-950/60 border border-rose-400/30 rounded-2xl p-3 flex items-center gap-3">
+          <span class="text-2xl">🚫</span>
+          <div>
+            <div class="font-bold text-rose-300">photo4.jpg はペナルティ（-300pt）</div>
+            <div class="text-emerald-200/80">photo4.jpg を撃つと減点＆コンボリセット。命中したら即消滅＆次へ補充</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 強化・武器・ステージ解放セクション -->
+    <section id="shopSection" class="hidden flex-col gap-4">
+      <!-- ステージ選択・解放 -->
+      <div class="bg-emerald-950/65 border border-sky-400/30 rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-black text-sky-200">🌲 巡回エリア選択・解放</h2>
+            <p class="text-xs text-emerald-200/80">停止地点数・地点ごとの画像上限・鹿のスピードが変化します</p>
+          </div>
+          <span id="selectedStageBadge" class="text-xs px-2.5 py-1 rounded-full bg-sky-400/20 border border-sky-300/40 text-sky-200 font-bold">
+            選択中: 青空の森・巡回ルート
+          </span>
+        </div>
+        <div id="stagesContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- 武器選択・解放 -->
+      <div class="bg-emerald-950/65 border border-amber-400/25 rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-black text-amber-200">🔫 武器の選択・解放</h2>
+            <p class="text-xs text-emerald-200/80">連射速度・弾速・装弾数・3Dモデルが異なる武器を解放して装備</p>
+          </div>
+          <span id="selectedWeaponBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold">
+            装備中: レンジャーライフル
+          </span>
+        </div>
+        <div id="weaponsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- ステータス強化 -->
+      <div class="bg-emerald-950/60 border border-emerald-500/25 rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-black text-emerald-100">⚡ ステータス強化</h2>
+            <p class="text-xs text-emerald-300/80">ためたポイントで威力・連射・装弾数・プレイ時間を強化</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-bold">
+            自動保存
+          </span>
+        </div>
+        <div id="upgradesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-rose-500/25 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-rose-200">セーブデータのリセット</div>
+          <div class="text-xs text-slate-300/80">
+            所持ポイント・エリア解放・武器解放・強化レベルを初期状態に戻します。
+          </div>
+        </div>
+        <div id="resetContainer" class="flex items-center gap-2"></div>
+      </div>
+    </section>
+
+    <!-- トースト通知 -->
+    <div
+      id="toastWrap"
+      class="pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 translate-y-2"
+      style="bottom: calc(1.25rem + var(--safe-bottom));"
+    >
+      <div id="toastLabel" class="px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-bold shadow-2xl whitespace-nowrap">
+        通知
+      </div>
+    </div>
+
+    <!-- 画像プレビュー＆ファイル読込モーダル（photo.jpg / photo2.jpg / photo3.jpg / photo4.jpg） -->
+    <div
+      id="imagePreviewModal"
+      class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto"
+    >
+      <div class="max-w-4xl w-full bg-emerald-950 border border-amber-400/40 rounded-3xl p-4 sm:p-6 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-xl font-black text-amber-300">🖼️ ターゲット画像プレビュー（photo.jpg 〜 photo4.jpg）</h2>
+            <p class="text-xs text-emerald-200/80">
+              同一フォルダの画像を自動読込するほか、手元の画像ファイルを選択してリアルタイムにプレビュー＆3D反映できます。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnResetAllPhotoDefaults"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-200 border border-emerald-400/35 transition cursor-pointer"
+            >
+              ↺ 既定プレビューに戻す
+            </button>
+            <button
+              id="btnClosePreview"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer"
+            >
+              ✕ 閉じる
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- photo.jpg -->
+          <div class="bg-slate-950/85 border border-amber-400/45 rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+            <div class="text-xs font-black text-amber-300">photo.jpg（高得点）</div>
+            <img id="previewImgHigh" alt="photo.jpg" class="w-full aspect-square object-cover rounded-xl bg-amber-950/50 border border-amber-300/30" />
+            <div id="previewCaptionHigh" class="text-[11px] text-amber-200/85 font-semibold">+400pt / +1.2s</div>
+            <label class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-300/40 cursor-pointer transition">
+              📁 画像を選択
+              <input id="fileInputHigh" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- photo2.jpg -->
+          <div class="bg-slate-950/85 border border-emerald-400/45 rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+            <div class="text-xs font-black text-emerald-300">photo2.jpg（通常）</div>
+            <img id="previewImgNormal" alt="photo2.jpg" class="w-full aspect-square object-cover rounded-xl bg-emerald-950/50 border border-emerald-300/30" />
+            <div id="previewCaptionNormal" class="text-[11px] text-emerald-200/85 font-semibold">+150pt 標準</div>
+            <label class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-300/40 cursor-pointer transition">
+              📁 画像を選択
+              <input id="fileInputNormal" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- photo3.jpg -->
+          <div class="bg-slate-950/85 border border-fuchsia-400/50 rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+            <div class="text-xs font-black text-fuchsia-300">photo3.jpg（レア）</div>
+            <img id="previewImgRare" alt="photo3.jpg" class="w-full aspect-square object-cover rounded-xl bg-fuchsia-950/50 border border-fuchsia-300/30" />
+            <div id="previewCaptionRare" class="text-[11px] text-fuchsia-200/85 font-semibold">+900pt / +2.2s</div>
+            <label class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-300/40 cursor-pointer transition">
+              📁 画像を選択
+              <input id="fileInputRare" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <!-- photo4.jpg -->
+          <div class="bg-slate-950/85 border border-rose-400/50 rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+            <div class="text-xs font-black text-rose-300">photo4.jpg（ペナルティ）</div>
+            <img id="previewImgPenalty" alt="photo4.jpg" class="w-full aspect-square object-cover rounded-xl bg-rose-950/50 border border-rose-300/30" />
+            <div id="previewCaptionPenalty" class="text-[11px] text-rose-200/85 font-semibold">-300pt ペナルティ</div>
+            <label class="w-full px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-300/40 cursor-pointer transition">
+              📁 画像を選択
+              <input id="fileInputPenalty" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * BANG FOR YOUR BUCK 3D v5
+     * - 地面・樹幹の黒化防止：MeshBasicMaterial / MeshLambertMaterial + 明るい土草テクスチャ・茶色樹皮テクスチャ・色乗算白(0xffffff)
+     * - コースターやレールは一切なし：ウェイポイント（地点）へ滑らかに移動し、各地点で停止（STOPPING / AT_STATION）
+     * - 各地点の画像出現上限（imageCapPerStop: 6〜8枚）をクリア（撃破または消滅）すると次の地点へ移動
+     * - プレイヤー正面（視線の直線上）には木を配置しない
+     * - 3種の鹿（疾走ランナー・大跳躍バック・巡回鹿）で動きと得点に差をつける
+     * - photo.jpg（高得点）、photo2.jpg（通常）、photo3.jpg（レア）、photo4.jpg（ペナルティ）の常時＆モーダルプレビュー対応
+     * - ターゲット命中時は即座にクリーン消滅し、上限まで次ターゲットを補充
+     */
+
+    const SAVE_KEY_V5 = 'bang_for_your_buck_3d_v5_waypoint_save';
+    const EYE_HEIGHT = 3.6;
+
+    const STAGES_V5 = [
+      {
+        id: 'waypoint_meadow',
+        name: '青空の森・巡回ルート',
+        icon: '🌲',
+        desc: '4つのウェイポイントへ移動＆停止。各地点の画像上限(6枚)クリアで次地点へ！',
+        unlockCost: 0,
+        imageCapPerStop: 6,
+        speedMult: 1.15,
+        hillAmp: 1.25,
+        skyTop: '#1d8cf8',
+        skyMid: '#8bd0ff',
+        skyBot: '#e0f2fe',
+        fogHex: 0xcbeaff,
+        stops: [
+          { label: '地点1: 森の入口', x: 0, z: 24, lookX: 0, lookY: 2.2, lookZ: -8 },
+          { label: '地点2: 西側の小径', x: -7.5, z: 10, lookX: -3.5, lookY: 2.2, lookZ: -16 },
+          { label: '地点3: 東側の林間', x: 7.5, z: -4, lookX: 3.5, lookY: 2.2, lookZ: -28 },
+          { label: '地点4: 北の開けた丘', x: 0, z: -18, lookX: 0, lookY: 2.3, lookZ: -44 }
+        ]
+      },
+      {
+        id: 'waypoint_ridge',
+        name: 'ゴールデン高原ルート',
+        icon: '🌄',
+        desc: '地点画像上限7枚＆スピードアップ！起伏ある丘を巡回停止。',
+        unlockCost: 900,
+        imageCapPerStop: 7,
+        speedMult: 1.35,
+        hillAmp: 1.65,
+        skyTop: '#0284c7',
+        skyMid: '#7dd3fc',
+        skyBot: '#fef3c7',
+        fogHex: 0xdbeafe,
+        stops: [
+          { label: '地点1: 高原スタート', x: 5.5, z: 22, lookX: 2.0, lookY: 2.2, lookZ: -10 },
+          { label: '地点2: 西の岩場脇', x: -8.0, z: 6, lookX: -3.0, lookY: 2.2, lookZ: -18 },
+          { label: '地点3: 東の草原', x: 8.0, z: -10, lookX: 3.0, lookY: 2.3, lookZ: -30 },
+          { label: '地点4: 北の展望地', x: -3.0, z: -24, lookX: -1.0, lookY: 2.3, lookZ: -46 }
+        ]
+      },
+      {
+        id: 'waypoint_turbo',
+        name: 'スプリント深緑ルート',
+        icon: '⚡',
+        desc: '地点画像上限8枚＆俊敏な鹿が続々登場する上級巡回ルート！',
+        unlockCost: 2100,
+        imageCapPerStop: 8,
+        speedMult: 1.55,
+        hillAmp: 1.9,
+        skyTop: '#0369a1',
+        skyMid: '#38bdf8',
+        skyBot: '#f0fdf4',
+        fogHex: 0xbae6fd,
+        stops: [
+          { label: '地点1: 南のゲート', x: -6.5, z: 24, lookX: -2.0, lookY: 2.2, lookZ: -10 },
+          { label: '地点2: 中央南の林道', x: 8.0, z: 8, lookX: 2.5, lookY: 2.2, lookZ: -18 },
+          { label: '地点3: 中央北の谷間', x: -7.5, z: -8, lookX: -2.0, lookY: 2.3, lookZ: -30 },
+          { label: '地点4: 北のフィナーレ', x: 4.0, z: -22, lookX: 1.0, lookY: 2.3, lookZ: -46 }
+        ]
+      }
+    ];
+
+    const WEAPONS_V5 = [
+      {
+        id: 'ranger_rifle',
+        name: 'レンジャーライフル',
+        icon: '🎯',
+        desc: '扱いやすい標準狩猟ライフル。安定した弾速と連射性能。',
+        unlockCost: 0,
+        cooldownMs: 240,
+        bulletSpeed: 130,
+        magBonus: 0,
+        dmgBonus: 0,
+        recoilAmount: 0.20,
+        barrelColor: 0xdbeafe,
+        accentColor: 0xfbbf24
+      },
+      {
+        id: 'rapid_carbine',
+        name: 'ラピッドカービン',
+        icon: '⚡',
+        desc: '俊敏な鹿や鳥をテンポよく狙える軽量連射モデル。',
+        unlockCost: 750,
+        cooldownMs: 140,
+        bulletSpeed: 140,
+        magBonus: 4,
+        dmgBonus: 0,
+        recoilAmount: 0.14,
+        barrelColor: 0x7dd3fc,
+        accentColor: 0x38bdf8
+      },
+      {
+        id: 'heavy_marksman',
+        name: 'ヘビーマークスマン',
+        icon: '💥',
+        desc: '超高速弾と高威力の一撃。跳ねる鹿やレアターゲットを撃ち抜く。',
+        unlockCost: 1800,
+        cooldownMs: 340,
+        bulletSpeed: 180,
+        magBonus: -2,
+        dmgBonus: 1,
+        recoilAmount: 0.30,
+        barrelColor: 0xfcd34d,
+        accentColor: 0xf59e0b
+      },
+      {
+        id: 'forest_sport_pro',
+        name: 'フォレストスポーツPRO',
+        icon: '👑',
+        desc: '高連射・高弾速・大容量マガジンを備えた最上位モデル。',
+        unlockCost: 3400,
+        cooldownMs: 120,
+        bulletSpeed: 170,
+        magBonus: 6,
+        dmgBonus: 1,
+        recoilAmount: 0.18,
+        barrelColor: 0x86efac,
+        accentColor: 0xfacc15
+      }
+    ];
+
+    const UPGRADES_V5 = [
+      {
+        key: 'powerBonus',
+        name: '攻撃力＆ポイント倍率',
+        icon: '💥',
+        desc: '弾の威力を高めつつ、獲得ポイント倍率を強化します。',
+        maxLv: 5,
+        baseCost: 350,
+        growth: 1.65,
+        label: (lv) => {
+          const dmg = 1 + Math.floor(lv / 2);
+          const mult = (1 + lv * 0.22).toFixed(2);
+          return `基礎威力: ${dmg} / 獲得倍率: ${mult}x`;
+        }
+      },
+      {
+        key: 'fireRate',
+        name: '連射＆リロード速度',
+        icon: '⚡',
+        desc: '射撃クールダウンとリロード時間を短縮します。',
+        maxLv: 5,
+        baseCost: 320,
+        growth: 1.60,
+        label: (lv) => {
+          const mult = (1 + lv * 0.14).toFixed(2);
+          const rel = Math.max(0.30, 0.85 - lv * 0.10).toFixed(2);
+          return `連射補正: ${mult}x / リロード: ${rel}s`;
+        }
+      },
+      {
+        key: 'magSize',
+        name: 'マガジン装弾数',
+        icon: '🔋',
+        desc: '基本装弾数を増やします。',
+        maxLv: 5,
+        baseCost: 280,
+        growth: 1.55,
+        label: (lv) => `追加装弾数: +${lv * 3} 発`
+      },
+      {
+        key: 'timeExtend',
+        name: 'プレイ時間延長',
+        icon: '⏱️',
+        desc: '1プレイの基本制限時間を伸ばします（1Lvごとに +6.0秒）。',
+        maxLv: 5,
+        baseCost: 400,
+        growth: 1.65,
+        label: (lv) => `追加時間: +${(lv * 6.0).toFixed(1)}s`
+      }
+    ];
+
+    function defaultSaveV5() {
+      return {
+        points: 0,
+        selectedStageId: 'waypoint_meadow',
+        unlockedStages: ['waypoint_meadow'],
+        selectedWeaponId: 'ranger_rifle',
+        unlockedWeapons: ['ranger_rifle'],
+        upgrades: {
+          powerBonus: 0,
+          fireRate: 0,
+          magSize: 0,
+          timeExtend: 0
+        }
+      };
+    }
+
+    function loadSaveV5() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY_V5);
+        if (!raw) return defaultSaveV5();
+        const p = JSON.parse(raw);
+        const def = defaultSaveV5();
+
+        const unlockedStages = Array.isArray(p.unlockedStages)
+          ? Array.from(new Set(p.unlockedStages.filter((id) => STAGES_V5.some((s) => s.id === id))))
+          : def.unlockedStages;
+        if (unlockedStages.length === 0) unlockedStages.push('waypoint_meadow');
+
+        const selectedStageId = STAGES_V5.some((s) => s.id === p.selectedStageId) && unlockedStages.includes(p.selectedStageId)
+          ? p.selectedStageId
+          : unlockedStages[0];
+
+        const unlockedWeapons = Array.isArray(p.unlockedWeapons)
+          ? Array.from(new Set(p.unlockedWeapons.filter((id) => WEAPONS_V5.some((w) => w.id === id))))
+          : def.unlockedWeapons;
+        if (unlockedWeapons.length === 0) unlockedWeapons.push('ranger_rifle');
+
+        const selectedWeaponId = WEAPONS_V5.some((w) => w.id === p.selectedWeaponId) && unlockedWeapons.includes(p.selectedWeaponId)
+          ? p.selectedWeaponId
+          : unlockedWeapons[0];
+
+        return {
+          points: typeof p.points === 'number' && !Number.isNaN(p.points) ? Math.max(0, Math.floor(p.points)) : 0,
+          selectedStageId,
+          unlockedStages,
+          selectedWeaponId,
+          unlockedWeapons,
+          upgrades: {
+            powerBonus: clampInt(p.upgrades?.powerBonus, 0, 5, 0),
+            fireRate: clampInt(p.upgrades?.fireRate, 0, 5, 0),
+            magSize: clampInt(p.upgrades?.magSize, 0, 5, 0),
+            timeExtend: clampInt(p.upgrades?.timeExtend, 0, 5, 0)
+          }
+        };
+      } catch (e) {
+        return defaultSaveV5();
+      }
+    }
+
+    function clampInt(val, min, max, fallback) {
+      if (typeof val !== 'number' || Number.isNaN(val)) return fallback;
+      return Math.max(min, Math.min(max, Math.floor(val)));
+    }
+
+    function saveDataV5() {
+      try {
+        localStorage.setItem(SAVE_KEY_V5, JSON.stringify(saveData));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    let saveData = loadSaveV5();
+
+    function getCurrentStage() {
+      return STAGES_V5.find((s) => s.id === saveData.selectedStageId) || STAGES_V5[0];
+    }
+
+    function getCurrentWeapon() {
+      return WEAPONS_V5.find((w) => w.id === saveData.selectedWeaponId) || WEAPONS_V5[0];
+    }
+
+    function getUpgradeCost(def, lv) {
+      return Math.round(def.baseCost * Math.pow(def.growth, lv));
+    }
+
+    function getCombinedStats() {
+      const wpn = getCurrentWeapon();
+      const pLv = saveData.upgrades.powerBonus;
+      const fLv = saveData.upgrades.fireRate;
+      const mLv = saveData.upgrades.magSize;
+      const tLv = saveData.upgrades.timeExtend;
+
+      const rateFactor = 1 + fLv * 0.14;
+      return {
+        damage: 1 + Math.floor(pLv / 2) + wpn.dmgBonus,
+        scoreMult: 1 + pLv * 0.22,
+        fireCooldownMs: Math.max(95, Math.round(wpn.cooldownMs / rateFactor)),
+        bulletSpeed: wpn.bulletSpeed,
+        reloadMs: Math.max(300, 850 - fLv * 100),
+        maxAmmo: Math.max(4, 8 + wpn.magBonus + mLv * 3),
+        roundDuration: 75.0 + tLv * 6.0,
+        recoilAmount: wpn.recoilAmount
+      };
+    }
+
+    function computeHillHeight(x, z, amp = 1.25) {
+      const waveA = Math.sin(x * 0.08) * Math.cos(z * 0.08) * amp;
+      const waveB = Math.sin(x * 0.05 - z * 0.07) * (amp * 0.32);
+      return waveA + waveB;
+    }
+
+    // Web Audio 合成SE
+    const sfx = {
+      enabled: true,
+      ctx: null,
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const Ctor = window.AudioContext || window.webkitAudioContext;
+          if (Ctor) this.ctx = new Ctor();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      fireShot(weaponId) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const isHeavy = weaponId === 'heavy_marksman';
+        const dur = isHeavy ? 0.21 : 0.15;
+        const len = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (dur * 0.26)));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(isHeavy ? 1400 : 2200, now);
+        lp.frequency.exponentialRampToValueAtTime(160, now + dur);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(isHeavy ? 0.38 : 0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(lp);
+        lp.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+      },
+      bulletImpact(hitAny) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = hitAny ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(hitAny ? 900 : 340, now);
+        osc.frequency.exponentialRampToValueAtTime(hitAny ? 1350 : 120, now + 0.08);
+        gain.gain.setValueAtTime(hitAny ? 0.14 : 0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      },
+      hitTarget(tier) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = tier === 'rare' ? [880, 1174, 1568, 2093] : tier === 'high' ? [784, 1046, 1568] : [587, 880];
+        notes.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = tier === 'rare' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.045);
+          g.gain.setValueAtTime(tier === 'rare' ? 0.22 : 0.16, now + idx * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.18);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + idx * 0.045);
+          osc.stop(now + idx * 0.045 + 0.19);
+        });
+      },
+      penaltyBuzz() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [230, 165].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          g.gain.setValueAtTime(0.18, now + idx * 0.11);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.14);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.15);
+        });
+      },
+      waypointStopChime() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [659.25, 880].forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + i * 0.07);
+          g.gain.setValueAtTime(0.11, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.16);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.17);
+        });
+      },
+      reloadClick() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.11);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      },
+      clearSound() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + i * 0.09);
+          g.gain.setValueAtTime(0.17, now + i * 0.09);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.3);
+        });
+      }
+    };
+
+    // プレビュー＆フォールバック画像生成（photo.jpg / photo2.jpg / photo3.jpg / photo4.jpg）
+    function createPhotoPreviewBundle(kind) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      const grad = g.createLinearGradient(0, 0, 256, 256);
+      if (kind === 'high') {
+        grad.addColorStop(0, '#fbbf24');
+        grad.addColorStop(0.55, '#d97706');
+        grad.addColorStop(1, '#92400e');
+      } else if (kind === 'rare') {
+        grad.addColorStop(0, '#e879f9');
+        grad.addColorStop(0.55, '#a855f7');
+        grad.addColorStop(1, '#581c87');
+      } else if (kind === 'penalty') {
+        grad.addColorStop(0, '#fb7185');
+        grad.addColorStop(0.55, '#e11d48');
+        grad.addColorStop(1, '#881337');
+      } else {
+        grad.addColorStop(0, '#4ade80');
+        grad.addColorStop(0.55, '#16a34a');
+        grad.addColorStop(1, '#15803d');
+      }
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = 8;
+      g.strokeRect(14, 14, 228, 228);
+
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.beginPath();
+      g.arc(128, 110, 48, 0, Math.PI * 2);
+      g.fill();
+
+      const fileMap = {
+        high: 'photo.jpg',
+        normal: 'photo2.jpg',
+        rare: 'photo3.jpg',
+        penalty: 'photo4.jpg'
+      };
+      const tagMap = {
+        high: 'HIGH +400pt',
+        normal: 'NORMAL +150pt',
+        rare: 'RARE +900pt',
+        penalty: 'PENALTY -300'
+      };
+
+      g.fillStyle = '#ffffff';
+      g.font = '900 28px Inter, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(fileMap[kind], 128, 92);
+
+      g.fillStyle = '#fef08a';
+      g.font = '800 20px Inter, sans-serif';
+      g.fillText(tagMap[kind], 128, 145);
+
+      const dataUrl = c.toDataURL('image/png');
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return { tex, dataUrl };
+    }
+
+    function buildSkyDomeTex(stage) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, stage.skyTop || '#1d8cf8');
+      grad.addColorStop(0.55, stage.skyMid || '#8bd0ff');
+      grad.addColorStop(1.0, stage.skyBot || '#e0f2fe');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 256);
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const photoAssets = {
+      high: { source: 'default', tex: null, defaultTex: null, defaultUrl: '', customUrl: '', url: './photo.jpg' },
+      normal: { source: 'default', tex: null, defaultTex: null, defaultUrl: '', customUrl: '', url: './photo2.jpg' },
+      rare: { source: 'default', tex: null, defaultTex: null, defaultUrl: '', customUrl: '', url: './photo3.jpg' },
+      penalty: { source: 'default', tex: null, defaultTex: null, defaultUrl: '', customUrl: '', url: './photo4.jpg' },
+      bark: null,
+      ground: null
+    };
+
+    function getPhotoTex(tier) {
+      const slot = photoAssets[tier] || photoAssets.normal;
+      return slot.tex || slot.defaultTex;
+    }
+
+    function setPhotoFromDataUrl(kind, dataUrl, sourceLabel) {
+      const slot = photoAssets[kind];
+      if (!slot) return;
+      const img = new Image();
+      img.onload = () => {
+        const tex = new THREE.Texture(img);
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        slot.tex = tex;
+        slot.customUrl = dataUrl;
+        slot.source = sourceLabel;
+        updatePhotoStatusBadge(kind);
+        syncEntitiesPhotoTextures();
+        refreshPreviewModalImages();
+      };
+      img.src = dataUrl;
+    }
+
+    function resetPhotoToDefault(kind) {
+      const slot = photoAssets[kind];
+      if (!slot) return;
+      slot.customUrl = '';
+      slot.source = 'default';
+      slot.tex = slot.defaultTex;
+      updatePhotoStatusBadge(kind);
+      syncEntitiesPhotoTextures();
+      refreshPreviewModalImages();
+    }
+
+    function updatePhotoStatusBadge(kind) {
+      const badgeMap = {
+        high: { el: document.getElementById('statusPhotoHigh'), label: 'photo.jpg(高)', cls: 'text-amber-200 font-bold' },
+        normal: { el: document.getElementById('statusPhotoNormal'), label: 'photo2.jpg(通常)', cls: 'text-emerald-200 font-bold' },
+        rare: { el: document.getElementById('statusPhotoRare'), label: 'photo3.jpg(レア)', cls: 'text-fuchsia-200 font-bold' },
+        penalty: { el: document.getElementById('statusPhotoPenalty'), label: 'photo4.jpg(ペナルティ)', cls: 'text-rose-200 font-bold' }
+      };
+      const slot = photoAssets[kind];
+      const info = badgeMap[kind];
+      if (!slot || !info || !info.el) return;
+
+      if (slot.source === 'custom') {
+        info.el.textContent = `${info.label}: カスタム ✅`;
+        info.el.className = info.cls;
+      } else if (slot.source === 'file') {
+        info.el.textContent = `${info.label}: 読込済 ✅`;
+        info.el.className = info.cls;
+      } else {
+        info.el.textContent = `${info.label}: 既定`;
+        info.el.className = info.cls;
+      }
+    }
+
+    function initPhotoAssets() {
+      ['high', 'normal', 'rare', 'penalty'].forEach((k) => {
+        const bundle = createPhotoPreviewBundle(k);
+        photoAssets[k].defaultTex = bundle.tex;
+        photoAssets[k].tex = bundle.tex;
+        photoAssets[k].defaultUrl = bundle.dataUrl;
+        updatePhotoStatusBadge(k);
+      });
+
+      photoAssets.bark = createProceduralBarkTexture();
+      photoAssets.ground = createProceduralGroundTexture();
+      refreshTerrainAndBark();
+
+      const loader = new THREE.TextureLoader();
+      ['high', 'normal', 'rare', 'penalty'].forEach((k) => {
+        const slot = photoAssets[k];
+        loader.load(
+          slot.url,
+          (tex) => {
+            if (slot.source === 'custom') return;
+            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.needsUpdate = true;
+            slot.tex = tex;
+            slot.source = 'file';
+            updatePhotoStatusBadge(k);
+            syncEntitiesPhotoTextures();
+            refreshPreviewModalImages();
+          },
+          undefined,
+          () => {
+            updatePhotoStatusBadge(k);
+            refreshPreviewModalImages();
+          }
+        );
+      });
+
+      refreshPreviewModalImages();
+    }
+
+    // 明るい土・草むらのプロシージャルCanvasテクスチャ（黒化防止）
+    function createProceduralGroundTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      g.fillStyle = '#97ab5e';
+      g.fillRect(0, 0, 256, 256);
+
+      let s = 1337;
+      const rnd = () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < 520; i++) {
+        const x = rnd() * 256;
+        const y = rnd() * 256;
+        const r = 3 + rnd() * 13;
+        if (i % 3 === 0) {
+          g.fillStyle = 'rgba(134, 192, 82, 0.48)';
+        } else if (i % 2 === 0) {
+          g.fillStyle = 'rgba(176, 138, 86, 0.44)';
+        } else {
+          g.fillStyle = 'rgba(226, 202, 144, 0.36)';
+        }
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(28, 28);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 明るい茶色樹皮のプロシージャルCanvasテクスチャ（黒化防止）
+    function createProceduralBarkTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      g.fillStyle = '#a86d3d';
+      g.fillRect(0, 0, 128, 256);
+
+      let s = 4242;
+      const rnd = () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < 200; i++) {
+        const x = rnd() * 128;
+        const y = rnd() * 256;
+        const w = 2 + rnd() * 5;
+        const h = 14 + rnd() * 38;
+        g.fillStyle = i % 2 === 0 ? 'rgba(136, 80, 38, 0.46)' : 'rgba(210, 152, 92, 0.48)';
+        g.fillRect(x, y, w, h);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 2);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function refreshPreviewModalImages() {
+      const pairs = [
+        { imgId: 'previewImgHigh', barId: 'barImgHigh', capId: 'previewCaptionHigh', key: 'high', baseCap: '+400pt / +1.2s' },
+        { imgId: 'previewImgNormal', barId: 'barImgNormal', capId: 'previewCaptionNormal', key: 'normal', baseCap: '+150pt 標準' },
+        { imgId: 'previewImgRare', barId: 'barImgRare', capId: 'previewCaptionRare', key: 'rare', baseCap: '+900pt / +2.2s' },
+        { imgId: 'previewImgPenalty', barId: 'barImgPenalty', capId: 'previewCaptionPenalty', key: 'penalty', baseCap: '-300pt ペナルティ' }
+      ];
+      pairs.forEach((p) => {
+        const imgEl = document.getElementById(p.imgId);
+        const barEl = document.getElementById(p.barId);
+        const capEl = document.getElementById(p.capId);
+        const slot = photoAssets[p.key];
+        const srcUrl = slot.customUrl || slot.defaultUrl;
+        if (imgEl) imgEl.src = srcUrl;
+        if (barEl) barEl.src = srcUrl;
+        if (capEl) {
+          const stateText = slot.source === 'custom' ? '選択画像' : slot.source === 'file' ? 'フォルダ画像' : 'プレビュー画像';
+          capEl.textContent = `${p.baseCap}（${stateText}）`;
+        }
+      });
+    }
+
+    // Three.js 3D ワールド管理（ウェイポイント移動＆停止＆地点ごとの画像上限＆正面視界クリア）
+    const g3d = {
+      ready: false,
+      viewport: document.getElementById('gameStageViewport'),
+      scene: null,
+      camera: null,
+      renderer: null,
+      skyDome: null,
+      groundMesh: null,
+      groundMat: null,
+      worldGroup: new THREE.Group(),
+      trunkMats: [],
+      grassTufts: [],
+      clouds: [],
+      peekAnchors: [],
+      entities: [],
+      bullets: [],
+      impacts: [],
+      shells: [],
+      weaponGroup: null,
+      barrelMesh: null,
+      accentMesh: null,
+      muzzleMesh: null,
+      muzzleLight: null,
+      raycaster: new THREE.Raycaster(),
+      pointerNdc: new THREE.Vector2(0, 0),
+      // ウェイポイント巡回状態（'AT_STATION' | 'MOVING_TO_WAYPOINT'）
+      waypointState: 'AT_STATION',
+      currentStopIdx: 0,
+      moveProgress: 0,
+      stopImagesSpawned: 0,
+      stopImagesResolved: 0,
+      spawnTimer: 0.2,
+      camX: 0,
+      camY: 5.0,
+      camZ: 24,
+      recoilKick: 0,
+      flowTime: 0
+    };
+
+    function init3DScene() {
+      if (!window.THREE) return;
+
+      try {
+        const stage = getCurrentStage();
+        const w = Math.max(320, g3d.viewport.clientWidth || 800);
+        const h = Math.max(320, g3d.viewport.clientHeight || 480);
+
+        g3d.scene = new THREE.Scene();
+        g3d.scene.fog = new THREE.FogExp2(stage.fogHex || 0xcbeaff, 0.0036);
+
+        g3d.camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 260);
+        g3d.camera.rotation.order = 'YXZ';
+
+        g3d.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        g3d.renderer.setSize(w, h);
+        g3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        g3d.renderer.setClearColor(stage.fogHex || 0xcbeaff, 1);
+        g3d.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        g3d.renderer.toneMappingExposure = 1.25;
+
+        g3d.viewport.innerHTML = '';
+        g3d.viewport.appendChild(g3d.renderer.domElement);
+
+        // MeshLambertMaterial 向けに十分な光量を用意（黒化防止）
+        const amb = new THREE.AmbientLight(0xffffff, 1.05);
+        g3d.scene.add(amb);
+
+        const hemi = new THREE.HemisphereLight(0xf0f9ff, 0xb8925a, 1.15);
+        g3d.scene.add(hemi);
+
+        const sun = new THREE.DirectionalLight(0xfffbeb, 1.45);
+        sun.position.set(22, 38, 24);
+        g3d.scene.add(sun);
+
+        const skyTex = buildSkyDomeTex(stage);
+        g3d.skyDome = new THREE.Mesh(
+          new THREE.SphereGeometry(165, 24, 16),
+          new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+        );
+        g3d.scene.add(g3d.skyDome);
+
+        // 地面は MeshBasicMaterial + 明るい土草テクスチャ + 0xffffff で確実に明るく描画
+        const tGeo = new THREE.PlaneGeometry(190, 190, 64, 64);
+        tGeo.rotateX(-Math.PI / 2);
+        applyTerrainHills(tGeo, stage.hillAmp);
+
+        g3d.groundMat = new THREE.MeshBasicMaterial({
+          map: photoAssets.ground,
+          color: 0xffffff
+        });
+        g3d.groundMesh = new THREE.Mesh(tGeo, g3d.groundMat);
+        g3d.scene.add(g3d.groundMesh);
+
+        g3d.scene.add(g3d.worldGroup);
+        buildWeaponRig();
+        rebuildStageWorld();
+
+        g3d.ready = true;
+      } catch (err) {
+        console.warn('3Dシーン初期化エラー:', err);
+        g3d.ready = false;
+      }
+    }
+
+    function applyTerrainHills(geo, amp) {
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vz = pos.getZ(i);
+        pos.setY(i, computeHillHeight(vx, vz, amp));
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+    }
+
+    function refreshTerrainAndBark() {
+      if (!g3d.ready) return;
+      if (g3d.groundMat && photoAssets.ground) {
+        g3d.groundMat.map = photoAssets.ground;
+        g3d.groundMat.color.setHex(0xffffff);
+        g3d.groundMat.needsUpdate = true;
+      }
+      if (photoAssets.bark) {
+        g3d.trunkMats.forEach((m) => {
+          m.map = photoAssets.bark;
+          m.color.setHex(0xffffff);
+          m.needsUpdate = true;
+        });
+      }
+    }
+
+    function buildWeaponRig() {
+      const rig = new THREE.Group();
+      const wpn = getCurrentWeapon();
+
+      const bodyMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
+      const barrelMat = new THREE.MeshLambertMaterial({ color: wpn.barrelColor });
+      const woodMat = new THREE.MeshLambertMaterial({ color: 0xb87333 });
+      const accentMat = new THREE.MeshLambertMaterial({ color: wpn.accentColor });
+      const gloveMat = new THREE.MeshLambertMaterial({ color: 0x459c64 });
+      const skinMat = new THREE.MeshLambertMaterial({ color: 0xf4c688 });
+
+      const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.72), bodyMat);
+      receiver.position.set(0.28, -0.27, -0.70);
+      rig.add(receiver);
+
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.90, 14), barrelMat);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0.28, -0.21, -1.10);
+      rig.add(barrel);
+
+      const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.46), woodMat);
+      handguard.position.set(0.28, -0.26, -0.90);
+      rig.add(handguard);
+
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.48), woodMat);
+      stock.position.set(0.28, -0.34, -0.22);
+      stock.rotation.x = -0.14;
+      rig.add(stock);
+
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.028, 0.36), accentMat);
+      rail.position.set(0.28, -0.19, -0.76);
+      rig.add(rail);
+
+      const rGlove = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.14), gloveMat);
+      rGlove.position.set(0.29, -0.35, -0.46);
+      rig.add(rGlove);
+
+      const rFinger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), skinMat);
+      rFinger.position.set(0.26, -0.32, -0.54);
+      rig.add(rFinger);
+
+      const lGlove = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.16), gloveMat);
+      lGlove.position.set(0.27, -0.30, -0.88);
+      rig.add(lGlove);
+
+      const lKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.12), skinMat);
+      lKnuckle.position.set(0.25, -0.29, -0.90);
+      rig.add(lKnuckle);
+
+      const flashMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.0 });
+      const flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), flashMat);
+      flash.position.set(0.28, -0.21, -1.58);
+      rig.add(flash);
+
+      const mLight = new THREE.PointLight(0xfbbf24, 0, 14);
+      mLight.position.set(0.28, -0.16, -1.62);
+      rig.add(mLight);
+
+      g3d.weaponGroup = rig;
+      g3d.barrelMesh = barrel;
+      g3d.accentMesh = rail;
+      g3d.muzzleMesh = flash;
+      g3d.muzzleLight = mLight;
+
+      g3d.camera.add(rig);
+      g3d.scene.add(g3d.camera);
+    }
+
+    function updateWeaponVisuals() {
+      const wpn = getCurrentWeapon();
+      if (g3d.barrelMesh) g3d.barrelMesh.material.color.setHex(wpn.barrelColor);
+      if (g3d.accentMesh) g3d.accentMesh.material.color.setHex(wpn.accentColor);
+      document.getElementById('hudWeapon').textContent = wpn.name;
+      document.getElementById('selectedWeaponBadge').textContent = `装備中: ${wpn.name}`;
+    }
+
+    // プレイヤー正面に木を置かない判定ヘルパー
+    function isInFrontOfAnyStop(x, z, stage) {
+      for (const st of stage.stops) {
+        const dx = x - st.x;
+        const dz = z - st.z;
+        // 地点から前方（-Z方向）へ伸びる視線コリドーを空ける
+        if (dz < 3 && dz > -52 && Math.abs(dx) < 6.8) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // ウェイポイント巡回エリア構築（コースター・レールは一切配置しない）
+    function rebuildStageWorld() {
+      if (!g3d.ready) return;
+      const stage = getCurrentStage();
+
+      if (g3d.scene.fog) {
+        g3d.scene.fog.color.setHex(stage.fogHex || 0xcbeaff);
+      }
+      if (g3d.renderer) {
+        g3d.renderer.setClearColor(stage.fogHex || 0xcbeaff, 1);
+      }
+      if (g3d.skyDome && g3d.skyDome.material) {
+        g3d.skyDome.material.map = buildSkyDomeTex(stage);
+        g3d.skyDome.material.needsUpdate = true;
+      }
+      if (g3d.groundMesh && g3d.groundMesh.geometry) {
+        applyTerrainHills(g3d.groundMesh.geometry, stage.hillAmp);
+      }
+
+      while (g3d.worldGroup.children.length > 0) {
+        g3d.worldGroup.remove(g3d.worldGroup.children[0]);
+      }
+      g3d.trunkMats = [];
+      g3d.grassTufts = [];
+      g3d.clouds = [];
+      g3d.peekAnchors = [];
+
+      // 明るい茶色樹皮マテリアル（MeshLambertMaterial + color: 0xffffff）
+      const trunkMat = new THREE.MeshLambertMaterial({
+        map: photoAssets.bark,
+        color: 0xffffff
+      });
+      g3d.trunkMats.push(trunkMat);
+
+      const leafDark = new THREE.MeshLambertMaterial({ color: 0x359648 });
+      const leafLight = new THREE.MeshLambertMaterial({ color: 0x64cc62 });
+      const rockMat = new THREE.MeshLambertMaterial({ color: 0xb0a08b });
+      const bushMat = new THREE.MeshLambertMaterial({ color: 0x5ec25f, side: THREE.DoubleSide });
+
+      // 明るい青空の雲
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      for (let c = 0; c < 14; c++) {
+        const cGroup = new THREE.Group();
+        for (let p = 0; p < 3; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(2.5 - p * 0.45, 10, 8), cloudMat);
+          puff.position.set((p - 1) * 1.9, (p % 2) * 0.4, 0);
+          cGroup.add(puff);
+        }
+        cGroup.position.set(-48 + c * 8.0, 25 + (c % 3) * 3.5, -45 - (c % 4) * 10);
+        g3d.worldGroup.add(cGroup);
+        g3d.clouds.push({ mesh: cGroup, speed: 0.45 + (c % 3) * 0.25 });
+      }
+
+      // 脇配置のひょっこり画像ターゲット用アンカー（正面コリドー外）
+      const anchorDefs = [
+        { kind: 'tree', x: -12.5, z: -8.0 },
+        { kind: 'tree', x: -14.0, z: -18.0 },
+        { kind: 'tree', x: 14.0, z: -18.0 },
+        { kind: 'tree', x: 12.5, z: -8.0 },
+        { kind: 'rock', x: -9.5, z: -3.0 },
+        { kind: 'rock', x: 9.5, z: -3.0 },
+        { kind: 'bush', x: -10.5, z: 6.0 },
+        { kind: 'bush', x: 10.5, z: 6.0 }
+      ];
+
+      anchorDefs.forEach((sp) => {
+        const gy = computeHillHeight(sp.x, sp.z, stage.hillAmp);
+        const objGroup = new THREE.Group();
+
+        if (sp.kind === 'tree') {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 4.8, 10), trunkMat);
+          trunk.position.y = 2.4;
+          objGroup.add(trunk);
+
+          for (let i = 0; i < 3; i++) {
+            const crown = new THREE.Mesh(
+              new THREE.ConeGeometry(2.5 - i * 0.42, 3.0, 8),
+              i % 2 === 0 ? leafDark : leafLight
+            );
+            crown.position.y = 4.7 + i * 1.42;
+            objGroup.add(crown);
+          }
+        } else if (sp.kind === 'rock') {
+          const r1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 1), rockMat);
+          r1.scale.set(1.25, 0.85, 1.05);
+          r1.position.y = 0.85;
+          objGroup.add(r1);
+        } else if (sp.kind === 'bush') {
+          for (let b = 0; b < 5; b++) {
+            const puff = new THREE.Mesh(
+              new THREE.SphereGeometry(0.68 + (b % 2) * 0.18, 8, 7),
+              b % 2 === 0 ? bushMat : leafDark
+            );
+            const ang = (b / 5) * Math.PI * 2;
+            puff.position.set(Math.cos(ang) * 0.52, 0.6, Math.sin(ang) * 0.52);
+            objGroup.add(puff);
+          }
+        }
+
+        objGroup.position.set(sp.x, gy, sp.z);
+        g3d.worldGroup.add(objGroup);
+        g3d.peekAnchors.push({
+          kind: sp.kind,
+          x: sp.x,
+          z: sp.z,
+          baseY: gy,
+          obstacleGroup: objGroup
+        });
+      });
+
+      // 左右側面と遠景の森の木々（プレイヤー正面の視線は塞がない）
+      let seed = 777999;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < 46; i++) {
+        let tx = (rnd() - 0.5) * 104;
+        let tz = -58 + rnd() * 86;
+
+        if (isInFrontOfAnyStop(tx, tz, stage)) {
+          tx += tx >= 0 ? 12.5 : -12.5;
+        }
+        // ウェイポイント地点の足元にも重ならないようにする
+        for (const st of stage.stops) {
+          if (Math.hypot(tx - st.x, tz - st.z) < 5.5) {
+            tx += tx >= st.x ? 7.5 : -7.5;
+          }
+        }
+
+        const ty = computeHillHeight(tx, tz, stage.hillAmp);
+        const sc = 0.85 + rnd() * 0.75;
+        const tree = new THREE.Group();
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * sc, 0.42 * sc, 4.2 * sc, 8), trunkMat);
+        trunk.position.y = 2.1 * sc;
+        tree.add(trunk);
+
+        for (let t = 0; t < 3; t++) {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry((2.35 - t * 0.42) * sc, 2.85 * sc, 7),
+            t % 2 === 0 ? leafDark : leafLight
+          );
+          cone.position.y = (4.2 + t * 1.35) * sc;
+          tree.add(cone);
+        }
+        tree.position.set(tx, ty - 0.12, tz);
+        g3d.worldGroup.add(tree);
+      }
+
+      // 草むら装飾
+      for (let i = 0; i < 56; i++) {
+        const gx = -22 + rnd() * 44;
+        const gz = -24 + rnd() * 44;
+        const gy = computeHillHeight(gx, gz, stage.hillAmp);
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.0 + rnd() * 0.4, 4), bushMat);
+        blade.position.set(gx, gy + 0.45, gz);
+        g3d.worldGroup.add(blade);
+        g3d.grassTufts.push({ mesh: blade, phase: i * 0.5 });
+      }
+
+      // 初期カメラ位置をウェイポイント1の地面高さ＋目線高さに設定
+      const st0 = stage.stops[0];
+      g3d.camX = st0.x;
+      g3d.camZ = st0.z;
+      g3d.camY = computeHillHeight(g3d.camX, g3d.camZ, stage.hillAmp) + EYE_HEIGHT;
+      g3d.camera.position.set(g3d.camX, g3d.camY, g3d.camZ);
+      g3d.camera.lookAt(st0.lookX, st0.lookY, st0.lookZ);
+    }
+
+    // 個性豊かな3種の鹿メッシュ生成（runner: 疾走ランナー / leaper: 大跳躍バック / cruiser: 巡回鹿）
+    function createDeerMesh(tier, deerStyle) {
+      const group = new THREE.Group();
+      const sizeScale = deerStyle === 'leaper' ? 1.24 : deerStyle === 'runner' ? 0.82 : 1.04;
+
+      const coatColor =
+        tier === 'rare'
+          ? 0xe879f9
+          : tier === 'high'
+            ? 0xf59e0b
+            : deerStyle === 'leaper'
+              ? 0x9a5522
+              : deerStyle === 'runner'
+                ? 0xd98a3c
+                : 0xb86d2e;
+
+      const coatMat = new THREE.MeshLambertMaterial({ color: coatColor });
+      const bellyMat = new THREE.MeshLambertMaterial({
+        color: tier === 'rare' ? 0xf5d0fe : tier === 'high' ? 0xfef08a : 0xf5f5f4
+      });
+      const hoofMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
+      const antlerMat = new THREE.MeshLambertMaterial({ color: 0xfef9c3 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.86, 2.05), coatMat);
+      torso.position.set(0, 1.35, 0);
+      group.add(torso);
+
+      const belly = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.22, 1.6), bellyMat);
+      belly.position.set(0, 0.95, 0.05);
+      group.add(belly);
+
+      const legs = [];
+      const legGeo = new THREE.BoxGeometry(0.20, 0.85, 0.22);
+      const hoofGeo = new THREE.BoxGeometry(0.21, 0.14, 0.23);
+      [
+        [-0.32, 0.52, -0.72],
+        [0.32, 0.52, -0.72],
+        [-0.32, 0.52, 0.72],
+        [0.32, 0.52, 0.72]
+      ].forEach(([lx, ly, lz]) => {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(lx, ly + 0.35, lz);
+        const legMesh = new THREE.Mesh(legGeo, coatMat);
+        legMesh.position.y = -0.35;
+        legPivot.add(legMesh);
+
+        const hoofMesh = new THREE.Mesh(hoofGeo, hoofMat);
+        hoofMesh.position.y = -0.82;
+        legPivot.add(hoofMesh);
+
+        group.add(legPivot);
+        legs.push(legPivot);
+      });
+
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.74, 0.54), coatMat);
+      neck.position.set(0, 1.84, 0.92);
+      neck.rotation.x = 0.34;
+      group.add(neck);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.76), coatMat);
+      head.position.set(0, 2.26, 1.24);
+      group.add(head);
+
+      // 角の本数・大きさで鹿の種類を視覚的に差別化
+      const antlerSpread = deerStyle === 'leaper' ? 1.55 : deerStyle === 'runner' ? 0.95 : 1.25;
+      [-0.22, 0.22].forEach((ax) => {
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, 1.05, 6), antlerMat);
+        beam.position.set(ax * antlerSpread, 2.88, 1.12);
+        beam.rotation.z = -ax * 1.15;
+        beam.rotation.x = -0.25;
+        group.add(beam);
+
+        if (deerStyle === 'leaper') {
+          const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.45, 6), antlerMat);
+          tine.position.set(ax * antlerSpread * 1.15, 3.05, 1.32);
+          tine.rotation.x = 0.55;
+          group.add(tine);
+        }
+      });
+
+      const tex = getPhotoTex(tier);
+      const badge = new THREE.Group();
+      badge.position.set(0, 2.75, 0);
+
+      const borderColor = tier === 'rare' ? 0xe879f9 : tier === 'high' ? 0xfbbf24 : 0x4ade80;
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.34, 1.34, 0.08),
+        new THREE.MeshBasicMaterial({ color: borderColor })
+      );
+      badge.add(frame);
+
+      const photoMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), photoMat);
+      plane.position.z = 0.05;
+      badge.add(plane);
+      group.add(badge);
+
+      const hitBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.7, 3.0), new THREE.MeshBasicMaterial({ visible: false }));
+      hitBox.position.set(0, 1.8, 0.25);
+      group.add(hitBox);
+
+      group.scale.setScalar(sizeScale);
+      return { group, legs, badge, hitBox, photoMat };
+    }
+
+    // 飛翔する鳥ターゲット
+    function createBirdMesh(tier) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshLambertMaterial({
+        color: tier === 'rare' ? 0xe879f9 : tier === 'high' ? 0xfbbf24 : 0x38bdf8
+      });
+      const wingMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 7), bodyMat);
+      body.rotation.x = Math.PI / 2;
+      group.add(body);
+
+      const leftWing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), wingMat);
+      leftWing.position.set(-0.52, 0.05, 0);
+      group.add(leftWing);
+
+      const rightWing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), wingMat);
+      rightWing.position.set(0.52, 0.05, 0);
+      group.add(rightWing);
+
+      const tex = getPhotoTex(tier);
+      const photoMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), photoMat);
+      card.position.set(0, 0.7, 0);
+      group.add(card);
+
+      const hitBox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+      hitBox.position.set(0, 0.25, 0);
+      group.add(hitBox);
+
+      return { group, leftWing, rightWing, card, hitBox, photoMat };
+    }
+
+    // ひょっこり画像ターゲット（photo.jpg / photo2.jpg / photo3.jpg / photo4.jpg）
+    function createPhotoTargetMesh(tier, scale = 0.96) {
+      const group = new THREE.Group();
+      const faceGroup = new THREE.Group();
+      const tex = getPhotoTex(tier);
+
+      const borderHex = tier === 'rare' ? 0xe879f9 : tier === 'high' ? 0xfbbf24 : tier === 'penalty' ? 0xfb7185 : 0x4ade80;
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.74, 1.74, 0.12),
+        new THREE.MeshBasicMaterial({ color: borderHex })
+      );
+      faceGroup.add(frame);
+
+      const photoMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 1.58), photoMat);
+      front.position.z = 0.07;
+      faceGroup.add(front);
+
+      group.add(faceGroup);
+
+      const hitBox = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.15, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
+      faceGroup.add(hitBox);
+
+      group.scale.setScalar(scale);
+      return { group, faceGroup, hitBox, photoMat };
+    }
+
+    function syncEntitiesPhotoTextures() {
+      if (!g3d.ready) return;
+      g3d.entities.forEach((ent) => {
+        if (ent.visual?.photoMat) {
+          ent.visual.photoMat.map = getPhotoTex(ent.tier);
+          ent.visual.photoMat.needsUpdate = true;
+        }
+      });
+    }
+
+    function pickTargetTier(allowPenalty = true) {
+      const r = Math.random();
+      if (allowPenalty && r < 0.18) return 'penalty';
+      if (r < (allowPenalty ? 0.38 : 0.24)) return 'rare';
+      if (r < (allowPenalty ? 0.70 : 0.56)) return 'high';
+      return 'normal';
+    }
+
+    function markStopImageResolved() {
+      g3d.stopImagesResolved += 1;
+      updateHUD();
+    }
+
+    // 現在の停止ウェイポイントで上限枚数まで画像ターゲットをスポーン
+    function spawnStopTarget() {
+      if (!g3d.ready || !huntState.running || g3d.waypointState !== 'AT_STATION') return;
+      const stage = getCurrentStage();
+      if (g3d.stopImagesSpawned >= stage.imageCapPerStop) return;
+
+      const stop = stage.stops[g3d.currentStopIdx];
+      const roll = Math.random();
+
+      if (roll < 0.58) {
+        // 3種の鹿（runner: 俊敏ジグザグ / leaper: 大跳躍バック / cruiser: 緩急巡回）
+        const tier = pickTargetTier(false);
+        const styles = ['runner', 'leaper', 'cruiser'];
+        const deerStyle = styles[Math.floor(Math.random() * styles.length)];
+
+        const zBase = Math.max(-24, Math.min(8, stop.z - 14 + (Math.random() - 0.5) * 9));
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const startX = dir > 0 ? stop.x - 15.0 : stop.x + 15.0;
+        const gy = computeHillHeight(startX, zBase, stage.hillAmp);
+
+        const visual = createDeerMesh(tier, deerStyle);
+        visual.group.position.set(startX, gy, zBase);
+        visual.group.rotation.y = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+
+        const tierPts = tier === 'rare' ? 900 : tier === 'high' ? 400 : 150;
+        const styleMult = deerStyle === 'leaper' ? 1.35 : deerStyle === 'runner' ? 1.25 : 1.0;
+        const styleSpeed = deerStyle === 'runner' ? 12.8 : deerStyle === 'leaper' ? 9.4 : 8.2;
+
+        const deerEnt = {
+          kind: 'deer',
+          deerStyle,
+          tier,
+          isPenalty: false,
+          hp: tier === 'rare' ? 2 : tier === 'high' ? 2 : 1,
+          basePoints: Math.round(tierPts * styleMult),
+          x: startX,
+          centerX: stop.x,
+          z: zBase,
+          zBase,
+          dir,
+          baseSpeed: (styleSpeed + Math.random() * 2.4) * stage.speedMult,
+          zigzagPhase: Math.random() * Math.PI * 2,
+          hopPhase: Math.random() * Math.PI * 2,
+          pacePhase: Math.random() * Math.PI * 2,
+          stride: Math.random() * Math.PI * 2,
+          age: 0,
+          visual
+        };
+
+        visual.group.traverse((ch) => { ch.userData.entRef = deerEnt; });
+        g3d.worldGroup.add(visual.group);
+        g3d.entities.push(deerEnt);
+        g3d.stopImagesSpawned += 1;
+      } else if (roll < 0.80) {
+        // ひょっこり画像ターゲット（photo.jpg / photo2.jpg / photo3.jpg / photo4.jpg）
+        const activePeeks = g3d.entities.filter((e) => e.kind === 'subtle_peek');
+        const usedAnchors = new Set(activePeeks.map((e) => e.anchor));
+        const freeAnchors = g3d.peekAnchors.filter((a) => !usedAnchors.has(a));
+        if (freeAnchors.length === 0) return;
+
+        const tier = pickTargetTier(true);
+        const anchor = freeAnchors[Math.floor(Math.random() * freeAnchors.length)];
+        const visual = createPhotoTargetMesh(tier, 0.96);
+
+        const sideSign = Math.random() < 0.5 ? -1 : 1;
+        const slightOffsetX = sideSign * 0.85;
+        const slightOffsetY = anchor.kind === 'bush' ? 1.05 : 1.25;
+        const hiddenY = anchor.baseY - 0.55;
+        const shownY = anchor.baseY + slightOffsetY;
+
+        visual.group.position.set(anchor.x, hiddenY, anchor.z - 0.35);
+
+        const pts = tier === 'rare' ? 900 : tier === 'high' ? 400 : 150;
+        const peekEnt = {
+          kind: 'subtle_peek',
+          anchor,
+          tier,
+          isPenalty: tier === 'penalty',
+          hp: tier === 'rare' ? 2 : 1,
+          basePoints: pts,
+          penaltyPts: 300,
+          hiddenY,
+          shownY,
+          slightOffsetX,
+          age: 0,
+          holdTime: tier === 'penalty' ? 3.2 : 2.6,
+          visual
+        };
+
+        visual.group.traverse((ch) => { ch.userData.entRef = peekEnt; });
+        g3d.worldGroup.add(visual.group);
+        g3d.entities.push(peekEnt);
+        g3d.stopImagesSpawned += 1;
+      } else {
+        // 飛翔ターゲット（鳥＋画像）
+        const tier = pickTargetTier(false);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const startX = dir > 0 ? stop.x - 16.0 : stop.x + 16.0;
+        const yBase = 8.4 + Math.random() * 3.8;
+        const zLane = stop.z - 13.0 + (Math.random() - 0.5) * 8.0;
+
+        const visual = createBirdMesh(tier);
+        visual.group.position.set(startX, yBase, zLane);
+        visual.group.rotation.y = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+
+        const birdEnt = {
+          kind: 'bird',
+          tier,
+          isPenalty: false,
+          hp: 1,
+          basePoints: tier === 'rare' ? 800 : tier === 'high' ? 350 : 140,
+          x: startX,
+          centerX: stop.x,
+          yBase,
+          z: zLane,
+          dir,
+          speed: (9.6 + Math.random() * 3.5) * stage.speedMult,
+          flap: Math.random() * Math.PI * 2,
+          age: 0,
+          visual
+        };
+
+        visual.group.traverse((ch) => { ch.userData.entRef = birdEnt; });
+        g3d.worldGroup.add(visual.group);
+        g3d.entities.push(birdEnt);
+        g3d.stopImagesSpawned += 1;
+      }
+
+      updateHUD();
+    }
+
+    function beginMoveToNextWaypoint() {
+      const stage = getCurrentStage();
+      g3d.waypointState = 'MOVING_TO_WAYPOINT';
+      g3d.moveProgress = 0;
+      const nextIdx = (g3d.currentStopIdx + 1) % stage.stops.length;
+      const nextStop = stage.stops[nextIdx];
+      showCallout(`📍 地点クリア！${nextStop.label} へ移動中`);
+      updateHUD();
+    }
+
+    function clearAllEntities3D() {
+      if (!g3d.ready) return;
+      g3d.entities.forEach((e) => g3d.worldGroup.remove(e.visual.group));
+      g3d.entities = [];
+      g3d.bullets.forEach((b) => {
+        g3d.worldGroup.remove(b.mesh);
+        g3d.worldGroup.remove(b.trail);
+        b.bulletGeo.dispose();
+        b.bulletMat.dispose();
+        b.lineGeo.dispose();
+        b.lineMat.dispose();
+      });
+      g3d.bullets = [];
+    }
+
+    // 弾丸発射＆着弾
+    function launchBulletProjectile(startWorld, targetWorld, damage, aimedEntity, screenX, screenY) {
+      if (!g3d.ready) return;
+      const stats = getCombinedStats();
+      const dir = targetWorld.clone().sub(startWorld);
+      const dist = Math.max(0.4, dir.length());
+      dir.normalize();
+
+      const bulletGeo = new THREE.SphereGeometry(0.11, 8, 8);
+      const bulletMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const mesh = new THREE.Mesh(bulletGeo, bulletMat);
+      mesh.position.copy(startWorld);
+
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        startWorld.clone(),
+        startWorld.clone().addScaledVector(dir, Math.min(2.5, dist))
+      ]);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 });
+      const trail = new THREE.Line(lineGeo, lineMat);
+
+      g3d.worldGroup.add(mesh);
+      g3d.worldGroup.add(trail);
+
+      g3d.bullets.push({
+        mesh,
+        bulletGeo,
+        bulletMat,
+        trail,
+        lineGeo,
+        lineMat,
+        pos: startWorld.clone(),
+        dir,
+        speed: stats.bulletSpeed,
+        remainingDist: dist,
+        targetWorld: targetWorld.clone(),
+        damage,
+        aimedEntity,
+        screenX,
+        screenY
+      });
+    }
+
+    function spawnCleanImpactPop(worldPos, tier) {
+      if (!g3d.ready) return;
+      const colors =
+        tier === 'penalty'
+          ? [0xfb7185, 0xfbbf24, 0xffffff]
+          : tier === 'rare'
+            ? [0xe879f9, 0xfde047, 0xffffff]
+            : tier === 'high'
+              ? [0xfbbf24, 0xfef08a, 0x4ade80]
+              : [0x4ade80, 0xfef08a, 0x38bdf8];
+
+      const geo = new THREE.OctahedronGeometry(0.20, 0);
+      for (let i = 0; i < 10; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, opacity: 1 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(worldPos);
+        const ang = (i / 10) * Math.PI * 2 + Math.random() * 0.4;
+        const spd = 2.2 + Math.random() * 3.6;
+        const vel = new THREE.Vector3(Math.cos(ang) * spd, 2.0 + Math.random() * 3.5, Math.sin(ang) * spd);
+        g3d.worldGroup.add(m);
+        g3d.impacts.push({ mesh: m, mat, vel, life: 0.35 });
+      }
+    }
+
+    function spawnShellEject() {
+      if (!g3d.ready || !g3d.camera) return;
+      const geo = new THREE.CylinderGeometry(0.016, 0.016, 0.075, 8);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
+      const mesh = new THREE.Mesh(geo, mat);
+
+      const origin = new THREE.Vector3(0.34, -0.25, -0.72).applyMatrix4(g3d.camera.matrixWorld);
+      mesh.position.copy(origin);
+
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(g3d.camera.quaternion).normalize();
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(g3d.camera.quaternion).normalize();
+      const vel = right.multiplyScalar(2.6 + Math.random() * 1.1).addScaledVector(up, 2.3 + Math.random() * 0.9);
+
+      g3d.worldGroup.add(mesh);
+      g3d.shells.push({ mesh, geo, mat, vel, life: 0.65 });
+    }
+
+    // プレイ状態
+    const huntState = {
+      running: false,
+      timeLeft: 75.0,
+      score: 0,
+      penaltyHits: 0,
+      combo: 0,
+      comboTimer: 0,
+      ammo: 8,
+      lastShotMs: 0,
+      reloading: false,
+      reloadDoneMs: 0
+    };
+
+    function fireBulletAtClient(clientX, clientY) {
+      if (!huntState.running) return;
+      const now = performance.now();
+      const stats = getCombinedStats();
+      const wpn = getCurrentWeapon();
+
+      if (huntState.reloading) {
+        showCallout('🔄 リロード中...');
+        return;
+      }
+      if (now - huntState.lastShotMs < stats.fireCooldownMs) return;
+      if (huntState.ammo <= 0) {
+        triggerReload();
+        return;
+      }
+
+      huntState.lastShotMs = now;
+      huntState.ammo -= 1;
+      sfx.fireShot(wpn.id);
+
+      g3d.recoilKick = stats.recoilAmount;
+      if (g3d.muzzleMesh) {
+        g3d.muzzleMesh.material.opacity = 0.95;
+        g3d.muzzleMesh.rotation.z = Math.random() * Math.PI;
+      }
+      if (g3d.muzzleLight) {
+        g3d.muzzleLight.intensity = 7.0;
+      }
+      spawnShellEject();
+
+      const flash = document.getElementById('screenFlash');
+      flash.classList.remove('muzzle-screen-flash');
+      void flash.offsetWidth;
+      flash.classList.add('muzzle-screen-flash');
+
+      const rect = g3d.viewport.getBoundingClientRect();
+      const lx = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const ly = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      g3d.pointerNdc.x = (lx / rect.width) * 2 - 1;
+      g3d.pointerNdc.y = -(ly / rect.height) * 2 + 1;
+
+      if (g3d.ready && g3d.camera) {
+        g3d.camera.updateMatrixWorld();
+        g3d.raycaster.setFromCamera(g3d.pointerNdc, g3d.camera);
+
+        const targetBoxes = g3d.entities.map((e) => e.visual.hitBox);
+        const entHits = g3d.raycaster.intersectObjects(targetBoxes, true);
+
+        const envObjects = [g3d.groundMesh, ...g3d.peekAnchors.map((a) => a.obstacleGroup)].filter(Boolean);
+        const envHits = g3d.raycaster.intersectObjects(envObjects, true);
+
+        const nearestEnt = entHits.length > 0 ? entHits[0] : null;
+        const nearestEnv = envHits.length > 0 ? envHits[0] : null;
+
+        let impactPoint;
+        let aimedEntity = null;
+
+        if (nearestEnt && (!nearestEnv || nearestEnt.distance <= nearestEnv.distance)) {
+          impactPoint = nearestEnt.point.clone();
+          aimedEntity = nearestEnt.object.userData.entRef || null;
+        } else if (nearestEnv) {
+          impactPoint = nearestEnv.point.clone();
+        } else {
+          impactPoint = g3d.raycaster.ray.origin.clone().addScaledVector(g3d.raycaster.ray.direction.clone().normalize(), 55);
+        }
+
+        const muzzleWorld = new THREE.Vector3(0.28, -0.21, -1.55).applyMatrix4(g3d.camera.matrixWorld);
+        launchBulletProjectile(muzzleWorld, impactPoint, stats.damage, aimedEntity, clientX, clientY);
+      }
+
+      if (huntState.ammo <= 0) {
+        triggerReload();
+      }
+      updateHUD();
+    }
+
+    function removeEntityCleanly(target) {
+      const idx = g3d.entities.indexOf(target);
+      if (idx !== -1) g3d.entities.splice(idx, 1);
+      if (g3d.ready && target.visual?.group) {
+        g3d.worldGroup.remove(target.visual.group);
+      }
+    }
+
+    function resolveBulletImpact(bullet) {
+      if (!huntState.running) return;
+      const impactPos = bullet.targetWorld;
+
+      let target = bullet.aimedEntity && g3d.entities.includes(bullet.aimedEntity) ? bullet.aimedEntity : null;
+      if (!target && g3d.ready) {
+        for (const ent of g3d.entities) {
+          const box = new THREE.Box3().setFromObject(ent.visual.hitBox);
+          box.expandByScalar(0.35);
+          if (box.containsPoint(impactPos)) {
+            target = ent;
+            break;
+          }
+        }
+      }
+
+      if (target) {
+        target.hp -= bullet.damage;
+
+        const hm = document.getElementById('hitMarkerEl');
+        hm.style.left = `${bullet.screenX}px`;
+        hm.style.top = `${bullet.screenY}px`;
+        hm.classList.remove('hit-marker-active');
+        void hm.offsetWidth;
+        hm.classList.add('hit-marker-active');
+
+        spawnCleanImpactPop(impactPos, target.tier);
+
+        if (target.isPenalty) {
+          removeEntityCleanly(target);
+
+          huntState.penaltyHits += 1;
+          huntState.combo = 0;
+          huntState.comboTimer = 0;
+          const pen = target.penaltyPts || 300;
+          huntState.score = Math.max(0, huntState.score - pen);
+          saveData.points = Math.max(0, saveData.points - pen);
+          saveDataV5();
+
+          markStopImageResolved();
+          sfx.penaltyBuzz();
+          showCallout(`🚫 photo4.jpg に命中！ -${pen}pt ペナルティ`);
+          updateHUD();
+          return;
+        }
+
+        if (target.hp <= 0) {
+          removeEntityCleanly(target);
+
+          huntState.combo += 1;
+          huntState.comboTimer = 4.0;
+          const comboMult = 1 + Math.min(2.0, (huntState.combo - 1) * 0.15);
+          const stats = getCombinedStats();
+          const gained = Math.round(target.basePoints * stats.scoreMult * comboMult);
+
+          huntState.score += gained;
+          saveData.points += gained;
+          saveDataV5();
+
+          if (target.tier === 'rare') {
+            huntState.timeLeft = Math.min(stats.roundDuration + 30, huntState.timeLeft + 2.2);
+            showCallout(`💎 レア photo3.jpg 撃破！ +${gained}pt & +2.2秒！`);
+          } else if (target.tier === 'high') {
+            huntState.timeLeft = Math.min(stats.roundDuration + 30, huntState.timeLeft + 1.2);
+            showCallout(`★ photo.jpg 高得点！ +${gained}pt & +1.2秒！`);
+          } else {
+            const styleLabel = target.deerStyle === 'leaper' ? '跳躍鹿' : target.deerStyle === 'runner' ? '疾走鹿' : '巡回鹿';
+            showCallout(`${styleLabel} 命中！ +${gained}pt (${huntState.combo}コンボ)`);
+          }
+
+          markStopImageResolved();
+          sfx.hitTarget(target.tier);
+        } else {
+          sfx.bulletImpact(true);
+          showCallout('★ 1発命中！もう1発で撃破！');
+        }
+      } else {
+        spawnCleanImpactPop(impactPos, 'normal');
+        sfx.bulletImpact(false);
+        huntState.combo = 0;
+        huntState.comboTimer = 0;
+      }
+
+      updateHUD();
+    }
+
+    function triggerReload() {
+      const stats = getCombinedStats();
+      if (huntState.reloading || huntState.ammo >= stats.maxAmmo) return;
+      huntState.reloading = true;
+      huntState.reloadDoneMs = performance.now() + stats.reloadMs;
+      sfx.reloadClick();
+      showCallout('🔄 リロード中...');
+      updateHUD();
+    }
+
+    function startHuntRound() {
+      const stats = getCombinedStats();
+      const stage = getCurrentStage();
+
+      switchSection('hunt');
+      updateWeaponVisuals();
+      rebuildStageWorld();
+      clearAllEntities3D();
+
+      g3d.flowTime = 0;
+      g3d.waypointState = 'AT_STATION';
+      g3d.currentStopIdx = 0;
+      g3d.moveProgress = 0;
+      g3d.stopImagesSpawned = 0;
+      g3d.stopImagesResolved = 0;
+      g3d.spawnTimer = 0.12;
+
+      const st0 = stage.stops[0];
+      g3d.camX = st0.x;
+      g3d.camZ = st0.z;
+      g3d.camY = computeHillHeight(g3d.camX, g3d.camZ, stage.hillAmp) + EYE_HEIGHT;
+
+      huntState.running = true;
+      huntState.timeLeft = stats.roundDuration;
+      huntState.score = 0;
+      huntState.penaltyHits = 0;
+      huntState.combo = 0;
+      huntState.comboTimer = 0;
+      huntState.ammo = stats.maxAmmo;
+      huntState.reloading = false;
+
+      // 地点1停止直後からテンポよくターゲット出現
+      spawnStopTarget();
+      spawnStopTarget();
+
+      document.getElementById('huntOverlay').classList.add('hidden');
+      document.getElementById('mobileTouchHud').classList.remove('hidden');
+      document.getElementById('mobileTouchHud').classList.add('flex');
+      g3d.viewport.classList.remove('menu-cursor');
+
+      sfx.waypointStopChime();
+      showCallout(`📍 ${st0.label} 停止！画像上限 ${stage.imageCapPerStop}枚 をクリアせよ`);
+      updateHUD();
+    }
+
+    function finishHuntRound() {
+      huntState.running = false;
+      clearAllEntities3D();
+
+      const bonus = huntState.score > 0 ? Math.round(huntState.score * 0.15) : 0;
+      if (bonus > 0) {
+        saveData.points += bonus;
+        saveDataV5();
+      }
+
+      sfx.clearSound();
+      document.getElementById('mobileTouchHud').classList.add('hidden');
+      document.getElementById('mobileTouchHud').classList.remove('flex');
+      document.getElementById('aimReticle').classList.add('hidden');
+      g3d.viewport.classList.add('menu-cursor');
+
+      document.getElementById('overlayBadge').textContent = '🏁 地点巡回ハント完了・スコア集計';
+      document.getElementById('overlayHeading').textContent = 'ハントお疲れ様でした！';
+      document.getElementById('overlayText').innerHTML = `
+        獲得スコア <span class="text-cyan-300 font-bold">${huntState.score.toLocaleString()} pt</span> と
+        クリアボーナス <span class="text-amber-300 font-bold">+${bonus.toLocaleString()} pt</span> が所持ポイントに加算されました！
+      `;
+
+      const grid = document.getElementById('resultSummaryGrid');
+      grid.classList.remove('hidden');
+      grid.classList.add('grid');
+      document.getElementById('sumScore').textContent = huntState.score.toLocaleString();
+      document.getElementById('sumBonus').textContent = `+${bonus.toLocaleString()}`;
+      document.getElementById('sumPenaltyHits').textContent = `${huntState.penaltyHits} 回`;
+
+      document.getElementById('huntOverlay').classList.remove('hidden');
+      updateHUD();
+      renderShopAndWeapons();
+    }
+
+    // 通知
+    let calloutTimer = null;
+    function showCallout(text) {
+      const el = document.getElementById('topCallout');
+      el.textContent = text;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(calloutTimer);
+      calloutTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1550);
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const wrap = document.getElementById('toastWrap');
+      const label = document.getElementById('toastLabel');
+      label.textContent = text;
+      wrap.classList.remove('opacity-0', 'translate-y-2');
+      wrap.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        wrap.classList.remove('opacity-100', 'translate-y-0');
+        wrap.classList.add('opacity-0', 'translate-y-2');
+      }, 2100);
+    }
+
+    // HUD & ショップ描画
+    function updateHUD() {
+      const stats = getCombinedStats();
+      const stage = getCurrentStage();
+      const comboMult = 1 + Math.min(2.0, Math.max(0, huntState.combo - 1) * 0.15);
+
+      document.getElementById('hudStage').textContent = stage.name;
+      document.getElementById('hudStop').textContent = `${g3d.currentStopIdx + 1}/${stage.stops.length}`;
+      document.getElementById('hudStopCap').textContent = `${g3d.stopImagesResolved}/${stage.imageCapPerStop}`;
+      document.getElementById('hudPoints').textContent = saveData.points.toLocaleString();
+      document.getElementById('hudScore').textContent = huntState.score.toLocaleString();
+      document.getElementById('hudCombo').textContent = `x${comboMult.toFixed(2)}`;
+      document.getElementById('hudTimer').textContent = `${Math.max(0, huntState.timeLeft).toFixed(1)}s`;
+      document.getElementById('hudAmmo').textContent = huntState.reloading
+        ? 'RELOAD...'
+        : `${huntState.ammo} / ${stats.maxAmmo}`;
+
+      const ring = document.getElementById('aimReticleRing');
+      const sz = 48 + Math.min(16, saveData.upgrades.powerBonus * 3);
+      ring.style.width = `${sz}px`;
+      ring.style.height = `${sz}px`;
+    }
+
+    function renderShopAndWeapons() {
+      const stage = getCurrentStage();
+      document.getElementById('selectedStageBadge').textContent = `選択中: ${stage.name}`;
+
+      const stageList = document.getElementById('stagesContainer');
+      stageList.innerHTML = '';
+
+      STAGES_V5.forEach((st) => {
+        const unlocked = saveData.unlockedStages.includes(st.id);
+        const selected = saveData.selectedStageId === st.id;
+        const canUnlock = !unlocked && saveData.points >= st.unlockCost;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3.5 border flex flex-col justify-between gap-3 ${
+          selected ? 'bg-sky-950/75 border-sky-300/75 shadow-md' : 'bg-slate-950/75 border-emerald-500/20'
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${st.icon}</span>
+                <span class="font-extrabold text-sm text-white">${st.name}</span>
+              </div>
+              ${selected ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-300 text-slate-950 font-black">選択中</span>' : ''}
+            </div>
+            <p class="text-xs text-emerald-100/80 mt-1">${st.desc}</p>
+            <div class="text-[11px] text-amber-300 font-semibold mt-1.5">
+              停止地点 ${st.stops.length}箇所 / 地点画像上限 ${st.imageCapPerStop}枚 / 速度倍率 ${st.speedMult.toFixed(2)}x
+            </div>
+          </div>
+          <div class="flex justify-end">
+            ${
+              unlocked
+                ? `<button type="button" data-select-stage="${st.id}" class="btn-select-stage px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                    selected ? 'bg-sky-400/25 text-sky-200 border border-sky-300/45 cursor-default' : 'bg-sky-400 hover:bg-sky-300 text-slate-950 cursor-pointer'
+                  }">${selected ? '✓ 選択中' : 'このエリアを選択'}</button>`
+                : `<button type="button" data-unlock-stage="${st.id}" ${!canUnlock ? 'disabled' : ''} class="btn-unlock-stage px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                    canUnlock ? 'bg-gradient-to-r from-amber-400 to-sky-400 hover:from-amber-300 hover:to-sky-300 text-slate-950 shadow cursor-pointer' : 'bg-slate-900 text-slate-500 border border-slate-700/70 cursor-not-allowed'
+                  }">🔒 ${st.unlockCost.toLocaleString()} pt で解放</button>`
+            }
+          </div>
+        `;
+        stageList.appendChild(card);
+      });
+
+      document.querySelectorAll('.btn-select-stage').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-select-stage');
+          if (!saveData.unlockedStages.includes(id)) return;
+          saveData.selectedStageId = id;
+          saveDataV5();
+          rebuildStageWorld();
+          updateHUD();
+          renderShopAndWeapons();
+          showToast(`「${getCurrentStage().name}」を選択しました`);
+        });
+      });
+
+      document.querySelectorAll('.btn-unlock-stage').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-unlock-stage');
+          const st = STAGES_V5.find((item) => item.id === id);
+          if (!st || saveData.unlockedStages.includes(id) || saveData.points < st.unlockCost) return;
+          saveData.points -= st.unlockCost;
+          saveData.unlockedStages.push(id);
+          saveData.selectedStageId = id;
+          saveDataV5();
+          rebuildStageWorld();
+          sfx.hitTarget('rare');
+          updateHUD();
+          renderShopAndWeapons();
+          showToast(`新エリア「${st.name}」を解放しました！`);
+        });
+      });
+
+      const wpn = getCurrentWeapon();
+      document.getElementById('selectedWeaponBadge').textContent = `装備中: ${wpn.name}`;
+
+      const wpnList = document.getElementById('weaponsContainer');
+      wpnList.innerHTML = '';
+
+      WEAPONS_V5.forEach((w) => {
+        const unlocked = saveData.unlockedWeapons.includes(w.id);
+        const equipped = saveData.selectedWeaponId === w.id;
+        const canUnlock = !unlocked && saveData.points >= w.unlockCost;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3.5 border flex flex-col justify-between gap-3 ${
+          equipped ? 'bg-emerald-900/60 border-amber-300/70 shadow-md' : 'bg-slate-950/75 border-emerald-500/20'
+        }`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${w.icon}</span>
+                <span class="font-extrabold text-sm text-white">${w.name}</span>
+              </div>
+              ${equipped ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">装備中</span>' : ''}
+            </div>
+            <p class="text-xs text-emerald-100/80 mt-1">${w.desc}</p>
+            <div class="text-[11px] text-cyan-300 font-semibold mt-1.5">
+              間隔 ${(w.cooldownMs / 1000).toFixed(2)}s / 弾速 ${w.bulletSpeed} / 装弾補正 ${w.magBonus >= 0 ? '+' : ''}${w.magBonus} / 威力補正 +${w.dmgBonus}
+            </div>
+          </div>
+          <div class="flex justify-end">
+            ${
+              unlocked
+                ? `<button type="button" data-equip-wpn="${w.id}" class="btn-equip-wpn px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                    equipped ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 cursor-default' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer'
+                  }">${equipped ? '✓ 装備中' : 'この武器を装備'}</button>`
+                : `<button type="button" data-unlock-wpn="${w.id}" ${!canUnlock ? 'disabled' : ''} class="btn-unlock-wpn px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                    canUnlock ? 'bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 shadow cursor-pointer' : 'bg-slate-900 text-slate-500 border border-slate-700/70 cursor-not-allowed'
+                  }">🔒 ${w.unlockCost.toLocaleString()} pt で解放</button>`
+            }
+          </div>
+        `;
+        wpnList.appendChild(card);
+      });
+
+      document.querySelectorAll('.btn-equip-wpn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-equip-wpn');
+          if (!saveData.unlockedWeapons.includes(id)) return;
+          saveData.selectedWeaponId = id;
+          saveDataV5();
+          updateWeaponVisuals();
+          huntState.ammo = getCombinedStats().maxAmmo;
+          huntState.reloading = false;
+          updateHUD();
+          renderShopAndWeapons();
+          showToast(`「${getCurrentWeapon().name}」を装備しました`);
+        });
+      });
+
+      document.querySelectorAll('.btn-unlock-wpn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-unlock-wpn');
+          const w = WEAPONS_V5.find((item) => item.id === id);
+          if (!w || saveData.unlockedWeapons.includes(id) || saveData.points < w.unlockCost) return;
+          saveData.points -= w.unlockCost;
+          saveData.unlockedWeapons.push(id);
+          saveData.selectedWeaponId = id;
+          saveDataV5();
+          updateWeaponVisuals();
+          huntState.ammo = getCombinedStats().maxAmmo;
+          huntState.reloading = false;
+          sfx.hitTarget('rare');
+          updateHUD();
+          renderShopAndWeapons();
+          showToast(`新武器「${w.name}」を解放しました！`);
+        });
+      });
+
+      const upList = document.getElementById('upgradesContainer');
+      upList.innerHTML = '';
+
+      UPGRADES_V5.forEach((def) => {
+        const lv = saveData.upgrades[def.key] || 0;
+        const isMax = lv >= def.maxLv;
+        const cost = getUpgradeCost(def, lv);
+        const canBuy = !isMax && saveData.points >= cost;
+
+        const row = document.createElement('div');
+        row.className = 'bg-slate-950/75 border border-emerald-500/20 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-xl shrink-0">${def.icon}</div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm text-emerald-100">${def.name}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-900 text-emerald-200 font-bold">Lv.${lv} / ${def.maxLv}</span>
+              </div>
+              <p class="text-xs text-emerald-200/75 mt-0.5">${def.desc}</p>
+              <div class="text-xs font-bold text-cyan-300 mt-1">${def.label(lv)}</div>
+            </div>
+          </div>
+          <button type="button" data-up-key="${def.key}" ${isMax || !canBuy ? 'disabled' : ''} class="up-buy-btn shrink-0 px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+            isMax ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed' : canBuy ? 'bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 shadow cursor-pointer' : 'bg-slate-900 text-slate-500 border border-slate-700/70 cursor-not-allowed'
+          }">${isMax ? '最大Lv' : `${cost.toLocaleString()} pt で強化`}</button>
+        `;
+        upList.appendChild(row);
+      });
+
+      document.querySelectorAll('.up-buy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-up-key');
+          const def = UPGRADES_V5.find((u) => u.key === key);
+          if (!def) return;
+          const lv = saveData.upgrades[key] || 0;
+          if (lv >= def.maxLv) return;
+          const cost = getUpgradeCost(def, lv);
+          if (saveData.points < cost) return;
+          saveData.points -= cost;
+          saveData.upgrades[key] = lv + 1;
+          saveDataV5();
+          if (!huntState.running || !huntState.reloading) {
+            huntState.ammo = getCombinedStats().maxAmmo;
+          }
+          sfx.hitTarget('high');
+          updateHUD();
+          renderShopAndWeapons();
+          showToast(`${def.name} が Lv.${lv + 1} になりました！`);
+        });
+      });
+    }
+
+    function initResetUI(confirming = false) {
+      const host = document.getElementById('resetContainer');
+      if (!confirming) {
+        host.innerHTML = `<button id="btnAskResetV5" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-950/90 hover:bg-rose-900 text-rose-200 border border-rose-400/40 transition cursor-pointer">🗑️ セーブデータをリセット</button>`;
+        document.getElementById('btnAskResetV5').addEventListener('click', () => initResetUI(true));
+      } else {
+        host.innerHTML = `
+          <span class="text-xs font-bold text-rose-300">本当に初期化しますか？</span>
+          <button id="btnDoResetV5" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer">はい、初期化</button>
+          <button id="btnCancelResetV5" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">キャンセル</button>
+        `;
+        document.getElementById('btnDoResetV5').addEventListener('click', () => {
+          saveData = defaultSaveV5();
+          saveDataV5();
+          updateWeaponVisuals();
+          rebuildStageWorld();
+          huntState.ammo = getCombinedStats().maxAmmo;
+          huntState.reloading = false;
+          initResetUI(false);
+          updateHUD();
+          renderShopAndWeapons();
+          showToast('セーブデータを初期状態に戻しました');
+        });
+        document.getElementById('btnCancelResetV5').addEventListener('click', () => initResetUI(false));
+      }
+    }
+
+    function switchSection(mode) {
+      const huntSec = document.getElementById('huntSection');
+      const shopSec = document.getElementById('shopSection');
+      const tabHunt = document.getElementById('btnTabHunt');
+      const tabShop = document.getElementById('btnTabShop');
+
+      if (mode === 'shop') {
+        huntSec.classList.add('hidden');
+        shopSec.classList.remove('hidden');
+        shopSec.classList.add('flex');
+        document.getElementById('aimReticle').classList.add('hidden');
+        document.getElementById('mobileTouchHud').classList.add('hidden');
+        document.getElementById('mobileTouchHud').classList.remove('flex');
+        tabShop.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 shadow-md transition cursor-pointer';
+        tabHunt.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/85 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer';
+        renderShopAndWeapons();
+      } else {
+        shopSec.classList.add('hidden');
+        shopSec.classList.remove('flex');
+        huntSec.classList.remove('hidden');
+        tabHunt.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-emerald-400 hover:from-amber-300 hover:to-emerald-300 text-slate-950 shadow-md transition cursor-pointer';
+        tabShop.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900/85 hover:bg-emerald-800 text-emerald-100 border border-emerald-400/35 transition cursor-pointer';
+        resizeStage();
+      }
+    }
+
+    // メインフレームループ（ウェイポイント停止＆移動・画像上限クリアで次地点へ・3種の鹿）
+    let prevMs = performance.now();
+    function frameLoop(now) {
+      const dt = Math.min(0.05, (now - prevMs) / 1000);
+      prevMs = now;
+
+      if (huntState.reloading && now >= huntState.reloadDoneMs) {
+        huntState.ammo = getCombinedStats().maxAmmo;
+        huntState.reloading = false;
+        updateHUD();
+      }
+
+      if (huntState.combo > 0) {
+        huntState.comboTimer -= dt;
+        if (huntState.comboTimer <= 0) {
+          huntState.combo = 0;
+          huntState.comboTimer = 0;
+          updateHUD();
+        }
+      }
+
+      if (huntState.running) {
+        huntState.timeLeft -= dt;
+        document.getElementById('hudTimer').textContent = `${Math.max(0, huntState.timeLeft).toFixed(1)}s`;
+        if (huntState.timeLeft <= 0) {
+          huntState.timeLeft = 0;
+          finishHuntRound();
+        } else {
+          const stage = getCurrentStage();
+          if (g3d.waypointState === 'AT_STATION') {
+            if (g3d.stopImagesSpawned < stage.imageCapPerStop) {
+              g3d.spawnTimer -= dt;
+              if (g3d.spawnTimer <= 0) {
+                g3d.spawnTimer = 0.55;
+                spawnStopTarget();
+              }
+            } else if (g3d.stopImagesResolved >= stage.imageCapPerStop || g3d.entities.length === 0) {
+              // 地点の画像上限クリア（全画像撃破または消滅完了）で次のウェイポイントへ移動！
+              beginMoveToNextWaypoint();
+            }
+          } else if (g3d.waypointState === 'MOVING_TO_WAYPOINT') {
+            g3d.moveProgress += dt * 0.85;
+            if (g3d.moveProgress >= 1.0) {
+              g3d.moveProgress = 0;
+              g3d.currentStopIdx = (g3d.currentStopIdx + 1) % stage.stops.length;
+              g3d.waypointState = 'AT_STATION';
+              g3d.stopImagesSpawned = 0;
+              g3d.stopImagesResolved = 0;
+              g3d.spawnTimer = 0.12;
+              const arrived = stage.stops[g3d.currentStopIdx];
+              sfx.waypointStopChime();
+              showCallout(`📍 ${arrived.label} 停止！画像上限 ${stage.imageCapPerStop}枚`);
+              spawnStopTarget();
+              spawnStopTarget();
+              updateHUD();
+            }
+          }
+        }
+      }
+
+      if (g3d.ready) {
+        const stage = getCurrentStage();
+        g3d.flowTime += dt * 1.4;
+
+        for (let i = 0; i < g3d.clouds.length; i++) {
+          const cl = g3d.clouds[i];
+          cl.mesh.position.x += cl.speed * dt;
+          if (cl.mesh.position.x > 56) cl.mesh.position.x = -56;
+        }
+
+        for (let i = 0; i < g3d.grassTufts.length; i++) {
+          const gt = g3d.grassTufts[i];
+          gt.mesh.rotation.z = Math.sin(g3d.flowTime * 6.5 + gt.phase) * 0.14;
+        }
+
+        // ウェイポイント停止＆移動（コースターやレールは一切使わず地面高さ＋目線高さに追従）
+        const curStop = stage.stops[g3d.currentStopIdx];
+        const nextStop = stage.stops[(g3d.currentStopIdx + 1) % stage.stops.length];
+
+        if (g3d.waypointState === 'MOVING_TO_WAYPOINT') {
+          const t = g3d.moveProgress;
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          g3d.camX = curStop.x + (nextStop.x - curStop.x) * ease;
+          g3d.camZ = curStop.z + (nextStop.z - curStop.z) * ease;
+          const groundY = computeHillHeight(g3d.camX, g3d.camZ, stage.hillAmp);
+          const walkBob = Math.abs(Math.sin(t * Math.PI * 6)) * 0.16;
+          g3d.camY = groundY + EYE_HEIGHT + walkBob;
+
+          const lx = curStop.lookX + (nextStop.lookX - curStop.lookX) * ease;
+          const ly = curStop.lookY + (nextStop.lookY - curStop.lookY) * ease;
+          const lz = curStop.lookZ + (nextStop.lookZ - curStop.lookZ) * ease;
+          g3d.camera.position.set(g3d.camX, g3d.camY, g3d.camZ);
+          g3d.camera.lookAt(lx, ly, lz);
+        } else {
+          g3d.camX = curStop.x + Math.sin(g3d.flowTime * 0.6) * 0.25;
+          g3d.camZ = curStop.z;
+          const groundY = computeHillHeight(g3d.camX, g3d.camZ, stage.hillAmp);
+          g3d.camY = groundY + EYE_HEIGHT + Math.cos(g3d.flowTime * 0.8) * 0.06;
+          g3d.camera.position.set(g3d.camX, g3d.camY, g3d.camZ);
+          g3d.camera.lookAt(curStop.lookX, curStop.lookY, curStop.lookZ);
+        }
+
+        g3d.recoilKick += (0 - g3d.recoilKick) * Math.min(1, dt * 17);
+        if (g3d.weaponGroup) {
+          g3d.weaponGroup.position.z = g3d.recoilKick;
+          g3d.weaponGroup.position.y = -g3d.recoilKick * 0.12;
+          g3d.weaponGroup.rotation.x = g3d.recoilKick * 0.35;
+        }
+        if (g3d.muzzleMesh && g3d.muzzleMesh.material.opacity > 0.01) {
+          g3d.muzzleMesh.material.opacity = Math.max(0, g3d.muzzleMesh.material.opacity - dt * 12);
+        }
+        if (g3d.muzzleLight && g3d.muzzleLight.intensity > 0.05) {
+          g3d.muzzleLight.intensity = Math.max(0, g3d.muzzleLight.intensity - dt * 60);
+        }
+
+        for (let i = g3d.entities.length - 1; i >= 0; i--) {
+          const ent = g3d.entities[i];
+          ent.age += dt;
+
+          if (ent.kind === 'deer') {
+            // 3種の鹿それぞれの動き（runner: ジグザグ疾走 / leaper: 大跳躍 / cruiser: 緩急巡回）
+            ent.pacePhase += dt * 4.5;
+            const paceMod = 0.85 + 0.45 * Math.sin(ent.pacePhase);
+            const curSpeed = ent.baseSpeed * paceMod;
+
+            ent.x += ent.dir * curSpeed * dt;
+            ent.stride += dt * (curSpeed * 3.4);
+
+            let zOffset = 0;
+            let jumpY = 0;
+            let pitch = 0;
+
+            if (ent.deerStyle === 'runner') {
+              ent.zigzagPhase += dt * 5.2;
+              zOffset = Math.sin(ent.zigzagPhase) * 2.2;
+              jumpY = Math.abs(Math.sin(ent.stride)) * 0.25;
+            } else if (ent.deerStyle === 'leaper') {
+              ent.hopPhase += dt * 3.6;
+              const hopWave = Math.max(0, Math.sin(ent.hopPhase));
+              jumpY = Math.pow(hopWave, 1.35) * 2.35;
+              pitch = Math.cos(ent.hopPhase) * 0.28;
+            } else {
+              jumpY = Math.abs(Math.sin(ent.stride * 0.7)) * 0.14;
+            }
+
+            const curZ = ent.zBase + zOffset;
+            const gy = computeHillHeight(ent.x, curZ, stage.hillAmp);
+            ent.visual.group.position.set(ent.x, gy + jumpY, curZ);
+            ent.visual.group.rotation.y = ent.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            ent.visual.group.rotation.x = pitch;
+
+            const sw = Math.sin(ent.stride) * 0.65;
+            if (ent.visual.legs.length === 4) {
+              ent.visual.legs[0].rotation.x = sw;
+              ent.visual.legs[3].rotation.x = sw;
+              ent.visual.legs[1].rotation.x = -sw;
+              ent.visual.legs[2].rotation.x = -sw;
+            }
+            if (ent.visual.badge) {
+              ent.visual.badge.lookAt(g3d.camera.position);
+            }
+
+            const boundHalf = 17.5;
+            if ((ent.dir > 0 && ent.x > ent.centerX + boundHalf) || (ent.dir < 0 && ent.x < ent.centerX - boundHalf)) {
+              g3d.worldGroup.remove(ent.visual.group);
+              g3d.entities.splice(i, 1);
+              markStopImageResolved();
+            }
+          } else if (ent.kind === 'bird') {
+            ent.x += ent.dir * ent.speed * dt;
+            ent.flap += dt * 16;
+            const wy = ent.yBase + Math.sin(ent.age * 4.5 + ent.x * 0.18) * 1.15;
+            ent.visual.group.position.set(ent.x, wy, ent.z);
+
+            const flapAngle = Math.sin(ent.flap) * 0.68;
+            if (ent.visual.leftWing) ent.visual.leftWing.rotation.z = flapAngle;
+            if (ent.visual.rightWing) ent.visual.rightWing.rotation.z = -flapAngle;
+            if (ent.visual.card) {
+              ent.visual.card.lookAt(g3d.camera.position);
+            }
+
+            const boundHalf = 18.0;
+            if ((ent.dir > 0 && ent.x > ent.centerX + boundHalf) || (ent.dir < 0 && ent.x < ent.centerX - boundHalf)) {
+              g3d.worldGroup.remove(ent.visual.group);
+              g3d.entities.splice(i, 1);
+              markStopImageResolved();
+            }
+          } else if (ent.kind === 'subtle_peek') {
+            const peekIn = Math.min(1, ent.age / 0.25);
+            const fadeOutStart = ent.holdTime - 0.25;
+            const peekOut = ent.age > fadeOutStart ? Math.max(0, 1 - (ent.age - fadeOutStart) / 0.25) : 1;
+            const visFactor = peekIn * peekOut;
+
+            const curX = ent.anchor.x + ent.slightOffsetX * visFactor;
+            const curY = ent.hiddenY + (ent.shownY - ent.hiddenY) * visFactor;
+            const curZ = ent.anchor.z - 0.35 + 0.85 * visFactor;
+
+            ent.visual.group.position.set(curX, curY, curZ);
+            if (ent.visual.faceGroup) {
+              ent.visual.faceGroup.lookAt(g3d.camera.position);
+            }
+
+            if (ent.age >= ent.holdTime) {
+              g3d.worldGroup.remove(ent.visual.group);
+              g3d.entities.splice(i, 1);
+              markStopImageResolved();
+            }
+          }
+        }
+
+        for (let i = g3d.bullets.length - 1; i >= 0; i--) {
+          const b = g3d.bullets[i];
+          const step = Math.min(b.remainingDist, b.speed * dt);
+          b.pos.addScaledVector(b.dir, step);
+          b.remainingDist -= step;
+          b.mesh.position.copy(b.pos);
+
+          const tailStart = b.pos.clone().addScaledVector(b.dir, -Math.min(2.6, step + 1.4));
+          const arr = b.lineGeo.attributes.position.array;
+          arr[0] = tailStart.x; arr[1] = tailStart.y; arr[2] = tailStart.z;
+          arr[3] = b.pos.x; arr[4] = b.pos.y; arr[5] = b.pos.z;
+          b.lineGeo.attributes.position.needsUpdate = true;
+
+          if (b.remainingDist <= 0.05) {
+            resolveBulletImpact(b);
+            g3d.worldGroup.remove(b.mesh);
+            g3d.worldGroup.remove(b.trail);
+            b.bulletGeo.dispose();
+            b.bulletMat.dispose();
+            b.lineGeo.dispose();
+            b.lineMat.dispose();
+            g3d.bullets.splice(i, 1);
+          }
+        }
+
+        for (let i = g3d.impacts.length - 1; i >= 0; i--) {
+          const p = g3d.impacts[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            g3d.worldGroup.remove(p.mesh);
+            p.mat.dispose();
+            g3d.impacts.splice(i, 1);
+            continue;
+          }
+          p.vel.y -= 13.0 * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.rotation.x += 8 * dt;
+          p.mesh.rotation.y += 8 * dt;
+          p.mat.opacity = Math.max(0, p.life / 0.35);
+        }
+
+        for (let i = g3d.shells.length - 1; i >= 0; i--) {
+          const sh = g3d.shells[i];
+          sh.life -= dt;
+          if (sh.life <= 0) {
+            g3d.worldGroup.remove(sh.mesh);
+            sh.geo.dispose();
+            sh.mat.dispose();
+            g3d.shells.splice(i, 1);
+            continue;
+          }
+          sh.vel.y -= 15.0 * dt;
+          sh.mesh.position.addScaledVector(sh.vel, dt);
+          sh.mesh.rotation.x += 18 * dt;
+          sh.mesh.rotation.z += 14 * dt;
+        }
+
+        g3d.renderer.render(g3d.scene, g3d.camera);
+      }
+
+      requestAnimationFrame(frameLoop);
+    }
+
+    // 入力＆プレビューモーダル＆リサイズ
+    let lastPointerClient = { x: null, y: null };
+    const reticleEl = document.getElementById('aimReticle');
+
+    function updateAimReticle(clientX, clientY) {
+      lastPointerClient.x = clientX;
+      lastPointerClient.y = clientY;
+      if (!huntState.running) {
+        reticleEl.classList.add('hidden');
+        return;
+      }
+      const rect = g3d.viewport.getBoundingClientRect();
+      const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+      if (inside) {
+        reticleEl.style.left = `${clientX}px`;
+        reticleEl.style.top = `${clientY}px`;
+        reticleEl.classList.remove('hidden');
+      } else {
+        reticleEl.classList.add('hidden');
+      }
+    }
+
+    g3d.viewport.addEventListener('pointermove', (e) => {
+      updateAimReticle(e.clientX, e.clientY);
+    });
+
+    g3d.viewport.addEventListener('pointerdown', (e) => {
+      if (!huntState.running) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      updateAimReticle(e.clientX, e.clientY);
+      fireBulletAtClient(e.clientX, e.clientY);
+    });
+
+    document.getElementById('btnMobileFire').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!huntState.running) return;
+      const rect = g3d.viewport.getBoundingClientRect();
+      const fx = lastPointerClient.x !== null ? lastPointerClient.x : rect.left + rect.width * 0.5;
+      const fy = lastPointerClient.y !== null ? lastPointerClient.y : rect.top + rect.height * 0.5;
+      updateAimReticle(fx, fy);
+      fireBulletAtClient(fx, fy);
+    });
+
+    document.getElementById('btnTouchReload').addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerReload();
+    });
+
+    document.getElementById('btnTouchCycleWeapon').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (saveData.unlockedWeapons.length <= 1) {
+        showToast('強化・武器画面で新しい武器を解放できます');
+        return;
+      }
+      const idx = saveData.unlockedWeapons.indexOf(saveData.selectedWeaponId);
+      const nextId = saveData.unlockedWeapons[(idx + 1) % saveData.unlockedWeapons.length];
+      saveData.selectedWeaponId = nextId;
+      saveDataV5();
+      updateWeaponVisuals();
+      huntState.ammo = getCombinedStats().maxAmmo;
+      huntState.reloading = false;
+      updateHUD();
+      renderShopAndWeapons();
+      showToast(`武器切替: ${getCurrentWeapon().name}`);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyR') {
+        triggerReload();
+      } else if (e.code === 'Space') {
+        const modalOpen = !document.getElementById('imagePreviewModal').classList.contains('hidden');
+        if (!modalOpen && !huntState.running && !document.getElementById('huntSection').classList.contains('hidden')) {
+          e.preventDefault();
+          startHuntRound();
+        }
+      }
+    });
+
+    function openPreviewModal() {
+      refreshPreviewModalImages();
+      const modal = document.getElementById('imagePreviewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('imagePreviewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btnOpenPreview').addEventListener('click', openPreviewModal);
+    document.getElementById('btnOverlayPreview').addEventListener('click', openPreviewModal);
+    document.getElementById('btnClosePreview').addEventListener('click', closePreviewModal);
+    document.getElementById('imagePreviewModal').addEventListener('click', (e) => {
+      if (e.target.id === 'imagePreviewModal') closePreviewModal();
+    });
+
+    function wireFileInput(inputId, kind, labelName) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          if (typeof ev.target?.result === 'string') {
+            setPhotoFromDataUrl(kind, ev.target.result, 'custom');
+            showToast(`${labelName} のプレビュー＆3D画像を更新しました`);
+          }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+    }
+
+    wireFileInput('fileInputHigh', 'high', 'photo.jpg');
+    wireFileInput('fileInputNormal', 'normal', 'photo2.jpg');
+    wireFileInput('fileInputRare', 'rare', 'photo3.jpg');
+    wireFileInput('fileInputPenalty', 'penalty', 'photo4.jpg');
+
+    document.getElementById('btnResetAllPhotoDefaults').addEventListener('click', () => {
+      ['high', 'normal', 'rare', 'penalty'].forEach((k) => resetPhotoToDefault(k));
+      showToast('ターゲット画像を既定プレビューに戻しました');
+    });
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('btnSound').textContent = sfx.enabled ? '🔊 SE ON' : '🔇 SE OFF';
+      showToast(sfx.enabled ? '効果音 ON' : '効果音 OFF');
+    });
+
+    document.getElementById('btnTabHunt').addEventListener('click', () => switchSection('hunt'));
+    document.getElementById('btnTabShop').addEventListener('click', () => switchSection('shop'));
+    document.getElementById('btnOverlayToShop').addEventListener('click', () => switchSection('shop'));
+    document.getElementById('btnStartHunt').addEventListener('click', startHuntRound);
+    document.getElementById('btnOverlayPlay').addEventListener('click', startHuntRound);
+    document.getElementById('btnReloadAction').addEventListener('click', triggerReload);
+
+    function resizeStage() {
+      if (!g3d.ready || !g3d.renderer || !g3d.camera) return;
+      const w = Math.max(320, g3d.viewport.clientWidth || 800);
+      const h = Math.max(320, g3d.viewport.clientHeight || 480);
+      g3d.camera.aspect = w / h;
+      g3d.camera.updateProjectionMatrix();
+      g3d.renderer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', resizeStage);
+    window.addEventListener('orientationchange', () => setTimeout(resizeStage, 120));
+
+    // 初期化実行
+    initPhotoAssets();
+    init3DScene();
+    updateWeaponVisuals();
+    huntState.ammo = getCombinedStats().maxAmmo;
+    huntState.timeLeft = getCombinedStats().roundDuration;
+    updateHUD();
+    renderShopAndWeapons();
+    initResetUI(false);
+    requestAnimationFrame(frameLoop);
+  </script>
 </body>
 </html>
